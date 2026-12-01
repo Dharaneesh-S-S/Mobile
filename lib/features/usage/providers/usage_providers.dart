@@ -1,4 +1,3 @@
-import 'package:app_usage/app_usage.dart';
 import 'package:device_apps/device_apps.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -6,6 +5,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../models/usage_models.dart';
 import '../services/app_categorizer.dart';
+import '../services/native_usage_service.dart';
 import '../services/usage_notification_manager.dart';
 import '../services/usage_widget_sync.dart';
 
@@ -24,41 +24,48 @@ final usageAppSearchQueryProvider = StateProvider<String>((ref) => '');
 // Sort criteria for apps list
 enum AppSortCriteria {
   durationDesc,
+  launchesDesc,
   nameAsc,
   categoryAsc,
 }
 final usageAppSortProvider = StateProvider<AppSortCriteria>((ref) => AppSortCriteria.durationDesc);
 
-// Fetches the usage info for a specific date from Android UsageStatsManager
-final dailyUsageProvider = FutureProvider.family<List<AppUsageInfo>, DateTime>((ref, date) async {
-  DateTime startDate = DateTime(date.year, date.month, date.day);
-  DateTime endDate = DateTime(date.year, date.month, date.day, 23, 59, 59);
+// Fetches exact whole-phone usage census for a single date from native Android UsageStatsManager
+final dailyCensusProvider = FutureProvider.family<PhoneUsageCensus, DateTime>((ref, date) async {
+  // Watch refresh ticker so manual/lifecycle refreshes reload daily stats
+  ref.watch(lastRefreshTimeProvider);
 
+  final startDate = DateTime(date.year, date.month, date.day);
+  DateTime endDate = DateTime(date.year, date.month, date.day, 23, 59, 59);
   if (endDate.isAfter(DateTime.now())) {
     endDate = DateTime.now();
   }
 
-  try {
-    List<AppUsageInfo> infoList = await AppUsage().getAppUsage(startDate, endDate);
-    // Filter out zero-usage apps
-    return infoList.where((u) => u.usage.inSeconds > 0).toList();
-  } catch (e) {
-    return [];
-  }
+  return NativeUsageService.instance.getPhoneUsageCensus(
+    startDate,
+    endDate,
+    includeIcons: false,
+  );
 });
 
-// Provider for installed apps to map package names to app names and icons
+// Provider for installed apps (kept for backwards compatibility with limits screen)
 final installedAppsProvider = FutureProvider<Map<String, Application>>((ref) async {
   try {
     List<Application> apps = await DeviceApps.getInstalledApplications(
       includeAppIcons: true,
       includeSystemApps: true,
-      onlyAppsWithLaunchIntent: true,
+      onlyAppsWithLaunchIntent: false,
     );
     return {for (var app in apps) app.packageName: app};
   } catch (e) {
     return {};
   }
+});
+
+// Total installed apps across the phone
+final installedAppsCountProvider = FutureProvider<int>((ref) async {
+  ref.watch(lastRefreshTimeProvider);
+  return NativeUsageService.instance.getInstalledAppsCount();
 });
 
 // A stream that yields all application categories saved in the database
@@ -79,26 +86,21 @@ final usageLimitsProvider = StreamProvider<List<UsageLimitEntry>>((ref) {
   return db.usageDao.watchAllLimits();
 });
 
-// Calculate total usage duration for a single date
+// Calculate total usage duration for a single date and sync HomeWidget when today
 final dailyTotalUsageProvider = Provider.family<Duration, DateTime>((ref, date) {
-  final usageData = ref.watch(dailyUsageProvider(date)).valueOrNull ?? [];
-  Duration total = Duration.zero;
-  AppUsageInfo? topAppInfo;
-  for (var info in usageData) {
-    total += info.usage;
-    if (topAppInfo == null || info.usage > topAppInfo.usage) {
-      topAppInfo = info;
-    }
-  }
+  final census = ref.watch(dailyCensusProvider(date)).valueOrNull;
+  if (census == null) return Duration.zero;
 
-  // If calculating for today, trigger HomeWidget sync asynchronously
+  final total = census.totalUsage;
+  final topApp = census.apps.isNotEmpty ? census.apps.first : null;
+
   final now = DateTime.now();
   if (date.year == now.year && date.month == now.month && date.day == now.day && total.inSeconds > 0) {
     Future.microtask(() {
       UsageWidgetSync.syncUsage(
         totalScreenTime: total,
-        topAppName: topAppInfo?.appName,
-        topAppDuration: topAppInfo?.usage,
+        topAppName: topApp?.appName,
+        topAppDuration: topApp?.usage,
       );
     });
   }
@@ -116,7 +118,7 @@ final yesterdayTotalUsageProvider = Provider<Duration>((ref) {
 class ScreenTimeComparison {
   final Duration today;
   final Duration yesterday;
-  final double percentageChange; // e.g. +15.5 or -8.2
+  final double percentageChange;
   final bool isIncrease;
 
   const ScreenTimeComparison({
@@ -152,6 +154,7 @@ final screenTimeComparisonProvider = Provider<ScreenTimeComparison>((ref) {
 
 // 7-day trend points ending on selected date
 final sevenDayTrendProvider = FutureProvider.family<List<DailyUsagePoint>, DateTime>((ref, anchorDate) async {
+  ref.watch(lastRefreshTimeProvider);
   List<DailyUsagePoint> points = [];
 
   for (int i = 6; i >= 0; i--) {
@@ -164,25 +167,26 @@ final sevenDayTrendProvider = FutureProvider.family<List<DailyUsagePoint>, DateT
 
     Duration total = Duration.zero;
     try {
-      final list = await AppUsage().getAppUsage(startDate, endDate);
-      for (var item in list) {
-        total += item.usage;
-      }
+      final census = await NativeUsageService.instance.getPhoneUsageCensus(
+        startDate,
+        endDate,
+        includeIcons: false,
+      );
+      total = census.totalUsage;
     } catch (_) {}
 
-    final label = DateFormat('E').format(d); // e.g. "Mon"
+    final label = DateFormat('E').format(d);
     points.add(DailyUsagePoint(date: d, totalUsage: total, dayLabel: label));
   }
 
   return points;
 });
 
-// Aggregated usage list based on current timeframe (Day, Week, or Month)
-final periodAppUsageListProvider = FutureProvider<List<UsageAppItem>>((ref) async {
+// Full census for the currently selected timeframe (Day, Week, or Month)
+final periodCensusProvider = FutureProvider<PhoneUsageCensus>((ref) async {
+  ref.watch(lastRefreshTimeProvider);
   final timeframe = ref.watch(usageTimeframeProvider);
   final selectedDate = ref.watch(usageDateProvider);
-  final appsMap = ref.watch(installedAppsProvider).valueOrNull ?? {};
-  final customCats = ref.watch(customCategoriesMapProvider);
 
   DateTime startDate;
   DateTime endDate;
@@ -191,12 +195,11 @@ final periodAppUsageListProvider = FutureProvider<List<UsageAppItem>>((ref) asyn
     startDate = DateTime(selectedDate.year, selectedDate.month, selectedDate.day);
     endDate = DateTime(selectedDate.year, selectedDate.month, selectedDate.day, 23, 59, 59);
   } else if (timeframe == UsageTimeframe.week) {
-    // Week starting Monday
-    int weekday = selectedDate.weekday; // 1 = Monday
-    startDate = DateTime(selectedDate.year, selectedDate.month, selectedDate.day).subtract(Duration(days: weekday - 1));
+    int weekday = selectedDate.weekday;
+    startDate = DateTime(selectedDate.year, selectedDate.month, selectedDate.day)
+        .subtract(Duration(days: weekday - 1));
     endDate = startDate.add(const Duration(days: 6, hours: 23, minutes: 59, seconds: 59));
   } else {
-    // Month
     startDate = DateTime(selectedDate.year, selectedDate.month, 1);
     endDate = DateTime(selectedDate.year, selectedDate.month + 1, 0, 23, 59, 59);
   }
@@ -205,47 +208,55 @@ final periodAppUsageListProvider = FutureProvider<List<UsageAppItem>>((ref) asyn
     endDate = DateTime.now();
   }
 
-  List<AppUsageInfo> rawList = [];
-  try {
-    rawList = await AppUsage().getAppUsage(startDate, endDate);
-  } catch (_) {
-    rawList = [];
-  }
+  return NativeUsageService.instance.getPhoneUsageCensus(
+    startDate,
+    endDate,
+    includeIcons: true,
+  );
+});
 
-  Duration totalPeriodUsage = Duration.zero;
-  for (var item in rawList) {
-    totalPeriodUsage += item.usage;
-  }
+// Aggregated usage list based on current timeframe (Day, Week, or Month)
+final periodAppUsageListProvider = FutureProvider<List<UsageAppItem>>((ref) async {
+  final census = await ref.watch(periodCensusProvider.future);
+  final timeframe = ref.watch(usageTimeframeProvider);
+  final selectedDate = ref.watch(usageDateProvider);
+  final customCats = ref.watch(customCategoriesMapProvider);
 
-  final totalSeconds = totalPeriodUsage.inSeconds > 0 ? totalPeriodUsage.inSeconds : 1;
+  final totalSeconds = census.totalUsage.inSeconds > 0 ? census.totalUsage.inSeconds : 1;
 
-  List<UsageAppItem> result = [];
-  for (var raw in rawList) {
-    if (raw.usage.inSeconds <= 0) continue;
-
-    final app = appsMap[raw.packageName];
-    final appName = app?.appName ?? raw.appName;
+  final result = census.apps.map((raw) {
     final category = customCats[raw.packageName] ??
-        AppCategorizer.inferDefaultCategory(raw.packageName, appName);
-
+        AppCategorizer.inferDefaultCategory(raw.packageName, raw.appName);
     final percentage = (raw.usage.inSeconds / totalSeconds) * 100.0;
 
-    result.add(UsageAppItem(
+    return UsageAppItem(
       packageName: raw.packageName,
-      appName: appName,
+      appName: raw.appName,
       usage: raw.usage,
       percentage: percentage,
       category: category,
-      iconBytes: app is ApplicationWithIcon ? app.icon : null,
-    ));
-  }
+      iconBytes: raw.iconBytes,
+      launchCount: raw.launchCount,
+    );
+  }).toList();
 
   // Evaluate notification thresholds on current day
+  final now = DateTime.now();
   if (timeframe == UsageTimeframe.day &&
-      selectedDate.year == DateTime.now().year &&
-      selectedDate.month == DateTime.now().month &&
-      selectedDate.day == DateTime.now().day) {
-    _evaluateThresholds(ref, totalPeriodUsage, result);
+      selectedDate.year == now.year &&
+      selectedDate.month == now.month &&
+      selectedDate.day == now.day) {
+    _evaluateThresholds(ref, census.totalUsage, result);
+
+    if (census.totalUsage.inSeconds > 0) {
+      Future.microtask(() {
+        UsageWidgetSync.syncUsage(
+          totalScreenTime: census.totalUsage,
+          topAppName: result.isNotEmpty ? result.first.appName : null,
+          topAppDuration: result.isNotEmpty ? result.first.usage : null,
+        );
+      });
+    }
   }
 
   return result;
@@ -285,6 +296,9 @@ final categorySummariesProvider = Provider<List<UsageCategorySummary>>((ref) {
 
 // Total screen time for currently selected timeframe
 final periodTotalDurationProvider = Provider<Duration>((ref) {
+  final census = ref.watch(periodCensusProvider).valueOrNull;
+  if (census != null) return census.totalUsage;
+
   final appItems = ref.watch(periodAppUsageListProvider).valueOrNull ?? [];
   Duration total = Duration.zero;
   for (var item in appItems) {
@@ -312,7 +326,8 @@ final dailyAverageUsageProvider = Provider<Duration>((ref) {
 // Usage streak: consecutive days staying under daily limit
 final usageStreakProvider = FutureProvider<int>((ref) async {
   final limits = ref.watch(usageLimitsProvider).valueOrNull ?? [];
-  final dailyLimitEntry = limits.where((l) => l.targetId == 'daily' || l.limitType == 'daily_total').firstOrNull;
+  final dailyLimitEntry =
+      limits.where((l) => l.targetId == 'daily' || l.limitType == 'daily_total').firstOrNull;
 
   if (dailyLimitEntry == null || dailyLimitEntry.limitDurationMinutes <= 0) {
     return 0;
@@ -322,19 +337,18 @@ final usageStreakProvider = FutureProvider<int>((ref) async {
   int streak = 0;
   final now = DateTime.now();
 
-  // Check past 14 days
   for (int i = 1; i <= 14; i++) {
     final d = now.subtract(Duration(days: i));
     final startDate = DateTime(d.year, d.month, d.day);
     final endDate = DateTime(d.year, d.month, d.day, 23, 59, 59);
 
     try {
-      final list = await AppUsage().getAppUsage(startDate, endDate);
-      Duration total = Duration.zero;
-      for (var u in list) {
-        total += u.usage;
-      }
-      if (total.inSeconds <= limitSec) {
+      final census = await NativeUsageService.instance.getPhoneUsageCensus(
+        startDate,
+        endDate,
+        includeIcons: false,
+      );
+      if (census.totalUsage.inSeconds <= limitSec) {
         streak++;
       } else {
         break;
@@ -399,9 +413,13 @@ String formatUsageDuration(Duration duration) {
   if (duration.inSeconds <= 0) return '0m';
   final hours = duration.inHours;
   final minutes = duration.inMinutes.remainder(60);
+  final seconds = duration.inSeconds.remainder(60);
 
   if (hours > 0) {
     return '${hours}h ${minutes}m';
   }
-  return '${minutes}m';
+  if (minutes > 0) {
+    return '${minutes}m';
+  }
+  return '${seconds}s';
 }

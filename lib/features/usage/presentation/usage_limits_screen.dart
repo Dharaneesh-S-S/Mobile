@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../providers/focus_session_provider.dart';
 import '../providers/usage_providers.dart';
 import '../services/app_categorizer.dart';
@@ -18,14 +20,18 @@ class UsageLimitsScreen extends ConsumerStatefulWidget {
 class _UsageLimitsScreenState extends ConsumerState<UsageLimitsScreen> {
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppTheme.darkTheme;
     final limitsAsync = ref.watch(usageLimitsProvider);
     final streakAsync = ref.watch(usageStreakProvider);
     final focusState = ref.watch(focusSessionProvider);
     final installedApps = ref.watch(installedAppsProvider).valueOrNull ?? {};
 
-    return Scaffold(
+    return Theme(
+      data: theme,
+      child: Scaffold(
+      backgroundColor: AppColors.canvasBase,
       appBar: AppBar(
+        backgroundColor: AppColors.canvasBase,
         title: const Text('Limits, Goals & Focus'),
       ),
       body: limitsAsync.when(
@@ -391,7 +397,7 @@ class _UsageLimitsScreenState extends ConsumerState<UsageLimitsScreen> {
                     Expanded(
                       child: Text(
                         'Android OS Restrictions: Personal Hub prioritizes battery life and privacy. Android prevents third-party apps from forcibly blocking or killing other apps without Device Owner or accessibility services. When a limit is reached, a visible notification alert and dashboard reminder will guide your digital wellbeing.',
-                        style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey[700], height: 1.4),
+                        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textTealBody, height: 1.4),
                       ),
                     ),
                   ],
@@ -404,6 +410,7 @@ class _UsageLimitsScreenState extends ConsumerState<UsageLimitsScreen> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
       ),
+    ),
     );
   }
 

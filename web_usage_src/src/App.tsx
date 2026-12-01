@@ -54,7 +54,6 @@ import { BedtimeModeView } from './components/features/BedtimeModeView'
 import { EyeProtectionView } from './components/features/EyeProtectionView'
 import { DndView } from './components/features/DndView'
 import { GoalsView } from './components/features/GoalsView'
-import { SettingsView } from './components/features/SettingsView'
 import { AppDetailModal } from './components/app_detail/AppDetailModal'
 
 export function App() {
@@ -62,9 +61,9 @@ export function App() {
   const [currentDate, setCurrentDate] = useState<string>(getTodayDateStr())
   const [viewMode, setViewMode] = useState<'day' | 'week'>('day')
 
-  // Sub-features routing (e.g. Bedtime, Eye care, DND, Settings, Goals)
+  // Sub-features routing (e.g. Bedtime, Eye care, DND, Goals)
   const [activeSubView, setActiveSubView] = useState<
-    'none' | 'bedtime' | 'eyecare' | 'dnd' | 'goals' | 'settings'
+    'none' | 'bedtime' | 'eyecare' | 'dnd' | 'goals'
   >('none')
 
   // App details
@@ -141,25 +140,17 @@ export function App() {
     loadAppSummary()
   }, [selectedAppId, currentDate, todayUsage])
 
-  // Theme & Accessibility setup
+  // Theme & Accessibility setup (Always locked to dark mode)
   useEffect(() => {
     const root = document.documentElement
-    if (
-      userSettings.theme === 'dark' ||
-      (userSettings.theme === 'system' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches)
-    ) {
-      root.classList.add('dark')
-    } else {
-      root.classList.remove('dark')
-    }
+    root.classList.add('dark')
 
     if (userSettings.palette === 'colorblind') {
       root.classList.add('colorblind-safe')
     } else {
       root.classList.remove('colorblind-safe')
     }
-  }, [userSettings.theme, userSettings.palette])
+  }, [userSettings.palette])
 
   const showToast = (
     type: 'info' | 'warning' | 'success' | 'danger',
@@ -312,22 +303,14 @@ export function App() {
             setUserSettings(updated)
             saveUserSettings(updated)
           }}
-          onOpenSettings={() => setActiveSubView('settings')}
           onOpenGoals={() => {
             setCurrentTab('goals')
             setActiveSubView('none')
           }}
-          theme={userSettings.theme}
-          onToggleTheme={() => {
-            const nextTheme: 'light' | 'dark' = userSettings.theme === 'dark' ? 'light' : 'dark'
-            const updated = { ...userSettings, theme: nextTheme }
-            setUserSettings(updated)
-            saveUserSettings(updated)
-          }}
           isScrolled={isScrolled}
         />
 
-        {/* SUB-VIEW MODAL / PAGES (e.g. Bedtime, Eye care, DND, Settings, Goals) */}
+        {/* SUB-VIEW MODAL / PAGES (e.g. Bedtime, Eye care, DND, Goals) */}
         {activeSubView !== 'none' ? (
           <div className="flex-1 pb-14 max-w-4xl mx-auto w-full">
             <div className="px-4 pt-2">
@@ -387,32 +370,20 @@ export function App() {
                 }}
               />
             )}
-
-            {activeSubView === 'settings' && (
-              <SettingsView
-                settings={userSettings}
-                usages={rangeUsages}
-                onUpdateSettings={(s) => {
-                  setUserSettings(s)
-                  saveUserSettings(s)
-                }}
-                onRegenerateData={(profile) => {
-                  mockUsageProvider.resetAllData(profile)
-                  const updated = { ...userSettings, demoProfile: profile }
-                  setUserSettings(updated)
-                  saveUserSettings(updated)
-                  window.location.reload()
-                }}
-                onDeleteAllData={() => {
-                  localStorage.clear()
-                  window.location.reload()
-                }}
-              />
-            )}
           </div>
         ) : (
           /* MAIN TABS */
           <main className="flex-1">
+            {/* Browser Sandbox Notice for Whole-Phone Census */}
+            <div className="mx-4 mt-1 mb-3 p-3.5 rounded-2xl bg-[#051211]/90 border border-teal-500/25 flex items-start gap-3">
+              <span className="w-2 h-2 rounded-full bg-[#19E6C8] mt-1.5 shrink-0 shadow-[0_0_8px_rgba(25,230,200,0.8)]" />
+              <div className="text-xs text-slate-300 leading-relaxed">
+                <span className="font-bold text-[#19E6C8]">Web Preview Mode:</span>{' '}
+                Web browsers block OS-level app telemetry. Open Usage inside the{' '}
+                <strong className="text-white">Personal Hub Android APK</strong> with Usage Access enabled for live whole-mobile census.
+              </div>
+            </div>
+
             {/* TAB 1: HOME DASHBOARD */}
             {currentTab === 'dashboard' && todayUsage && (
               <div className="flex flex-col pb-8 animate-fade-in">

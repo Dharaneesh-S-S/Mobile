@@ -1,9 +1,6 @@
 import React from 'react'
 import {
-  Settings,
   HeartPulse,
-  Sun,
-  Moon,
   Award,
   LayoutDashboard,
   BarChart3,
@@ -21,24 +18,18 @@ interface HeaderProps {
   onSelectTab?: (tab: NavigationTab) => void
   phoneFrameMode?: boolean
   onToggleFrame?: () => void
-  onOpenSettings: () => void
   onOpenGoals?: () => void
-  theme: 'light' | 'dark' | 'system'
-  onToggleTheme: () => void
   isScrolled?: boolean
 }
 
 export const Header: React.FC<HeaderProps> = ({
   title = 'Digital Wellbeing',
-  subtitle = 'ZenPulse Wellness & Balance',
+  subtitle = 'Live Phone Census',
   currentTab = 'dashboard',
   onSelectTab,
   phoneFrameMode = false,
   onToggleFrame,
-  onOpenSettings,
   onOpenGoals,
-  theme,
-  onToggleTheme,
   isScrolled = false,
 }) => {
   const desktopTabs: { id: NavigationTab; label: string; icon: React.ElementType }[] = [
@@ -80,7 +71,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Desktop Navigation Tabs (Visible on md+ screens when not locked in phone bezel) */}
+        {/* Desktop Navigation Tabs */}
         {!phoneFrameMode && onSelectTab && (
           <nav className="hidden md:flex items-center gap-1 bg-[#051211]/90 p-1.5 rounded-full border border-teal-500/20 backdrop-blur-md">
             {desktopTabs.map((tab) => {
@@ -104,9 +95,8 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
         )}
 
-        {/* Action Controls */}
+        {/* Action Controls (Goals only — no Settings or Light/Dark toggles) */}
         <div className="flex items-center gap-1.5">
-          {/* Device Mockup Toggle on desktop */}
           {onToggleFrame && (
             <button
               onClick={onToggleFrame}
@@ -115,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({
                   ? 'bg-teal-500/15 text-[#19E6C8] border-teal-500/30 shadow-sm'
                   : 'text-slate-300 bg-[#051211] border-teal-500/20 hover:border-teal-500/40'
               }`}
-              title="Toggle between full-width responsive laptop view and phone mockup preview"
+              title="Toggle between full-width responsive view and phone mockup preview"
             >
               {phoneFrameMode ? <Smartphone size={14} /> : <Laptop size={14} />}
               <span>{phoneFrameMode ? 'Phone Frame' : 'Laptop View'}</span>
@@ -132,27 +122,8 @@ export const Header: React.FC<HeaderProps> = ({
               <Award size={19} strokeWidth={2.2} />
             </button>
           )}
-
-          <button
-            onClick={onToggleTheme}
-            className="p-2 rounded-2xl text-slate-300 hover:bg-teal-500/10 border border-transparent hover:border-teal-500/20 transition-all active:scale-95"
-            title="Toggle Light/Dark Theme"
-            aria-label="Toggle Theme"
-          >
-            {theme === 'dark' ? <Sun size={19} className="text-amber-400" /> : <Moon size={19} />}
-          </button>
-
-          <button
-            onClick={onOpenSettings}
-            className="p-2 rounded-2xl text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/[0.08] border border-transparent hover:border-slate-300/60 dark:hover:border-white/10 transition-all active:scale-95"
-            title="Settings"
-            aria-label="Settings"
-          >
-            <Settings size={19} strokeWidth={2.2} />
-          </button>
         </div>
       </div>
     </header>
   )
 }
-

@@ -1,4 +1,3 @@
-import 'package:app_usage/app_usage.dart';
 import 'package:device_apps/device_apps.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -7,9 +6,12 @@ import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../models/usage_models.dart';
 import '../providers/usage_providers.dart';
 import '../services/app_categorizer.dart';
+import '../services/native_usage_service.dart';
 
 class AppUsageDetailSheet extends ConsumerStatefulWidget {
   final UsageAppItem appItem;
@@ -44,8 +46,14 @@ class _AppUsageDetailSheetState extends ConsumerState<AppUsageDetailSheet> {
 
       Duration appUsage = Duration.zero;
       try {
-        final list = await AppUsage().getAppUsage(startDate, endDate);
-        final match = list.where((u) => u.packageName == widget.appItem.packageName).firstOrNull;
+        final census = await NativeUsageService.instance.getPhoneUsageCensus(
+          startDate,
+          endDate,
+          includeIcons: false,
+        );
+        final match = census.apps
+            .where((u) => u.packageName == widget.appItem.packageName)
+            .firstOrNull;
         if (match != null) {
           appUsage = match.usage;
         }
@@ -68,15 +76,18 @@ class _AppUsageDetailSheetState extends ConsumerState<AppUsageDetailSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppTheme.darkTheme;
     final limits = ref.watch(usageLimitsProvider).valueOrNull ?? [];
     final currentLimit = limits.where((l) => l.targetId == widget.appItem.packageName).firstOrNull;
 
-    return Container(
+    return Theme(
+      data: theme,
+      child: Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       decoration: BoxDecoration(
-        color: theme.scaffoldBackgroundColor,
+        color: AppColors.canvasSurface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border.all(color: AppColors.glassBorderGlow),
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -179,8 +190,8 @@ class _AppUsageDetailSheetState extends ConsumerState<AppUsageDetailSheet> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Launch events and exact background durations depend on Android SDK version and manufacturer battery profiles.',
-                      style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey[700]),
+                      'Live durations, launches, and multi-day stats are read directly from Android UsageStatsManager across your entire mobile device.',
+                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textTealBody),
                     ),
                   ),
                 ],
@@ -280,6 +291,7 @@ class _AppUsageDetailSheetState extends ConsumerState<AppUsageDetailSheet> {
           ],
         ),
       ),
+    ),
     );
   }
 

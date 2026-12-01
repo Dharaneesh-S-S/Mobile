@@ -93,21 +93,21 @@
   animation: fadeIn 0.2s ease-out forwards;
 }
 
-/* Modern Glassmorphic card & subtle glow utilities */
+/* Modern Glassmorphic card & subtle glow utilities (Locked to Dark Obsidian & Teal) */
 .glass-card {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+  background: rgba(5, 18, 17, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(45, 212, 191, 0.16);
+  box-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(25, 230, 200, 0.08);
 }
 
 .dark .glass-card {
-  background: rgba(16, 23, 38, 0.65);
+  background: rgba(5, 18, 17, 0.85);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(45, 212, 191, 0.16);
+  box-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(25, 230, 200, 0.08);
 }
 
 .glass-card-interactive {

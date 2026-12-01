@@ -2,6 +2,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../models/usage_models.dart';
 import '../providers/usage_providers.dart';
 import '../services/app_categorizer.dart';
@@ -18,14 +20,18 @@ class _UsageReportsScreenState extends ConsumerState<UsageReportsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = AppTheme.darkTheme;
     final comparison = ref.watch(screenTimeComparisonProvider);
     final categorySummaries = ref.watch(categorySummariesProvider);
     final sevenDayPointsAsync = ref.watch(sevenDayTrendProvider(DateTime.now()));
     final dailyAvg = ref.watch(dailyAverageUsageProvider);
 
-    return Scaffold(
+    return Theme(
+      data: theme,
+      child: Scaffold(
+      backgroundColor: AppColors.canvasBase,
       appBar: AppBar(
+        backgroundColor: AppColors.canvasBase,
         title: const Text('Usage Reports & Insights'),
       ),
       body: SingleChildScrollView(
@@ -92,7 +98,7 @@ class _UsageReportsScreenState extends ConsumerState<UsageReportsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Today', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                            const Text('Today', style: TextStyle(fontSize: 12, color: AppColors.textTealBody)),
                             const SizedBox(height: 4),
                             Text(
                               formatUsageDuration(comparison.today),
@@ -105,7 +111,7 @@ class _UsageReportsScreenState extends ConsumerState<UsageReportsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Yesterday', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                            const Text('Yesterday', style: TextStyle(fontSize: 12, color: AppColors.textTealBody)),
                             const SizedBox(height: 4),
                             Text(
                               formatUsageDuration(comparison.yesterday),
@@ -118,7 +124,7 @@ class _UsageReportsScreenState extends ConsumerState<UsageReportsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Daily Average', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                            const Text('Daily Average', style: TextStyle(fontSize: 12, color: AppColors.textTealBody)),
                             const SizedBox(height: 4),
                             Text(
                               formatUsageDuration(dailyAvg),
@@ -259,6 +265,7 @@ class _UsageReportsScreenState extends ConsumerState<UsageReportsScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 

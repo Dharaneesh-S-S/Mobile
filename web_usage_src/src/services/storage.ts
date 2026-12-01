@@ -246,7 +246,10 @@ export function saveGoalConfig(cfg: GoalConfig): void {
 export function loadUserSettings(): UserSettings {
   try {
     const raw = localStorage.getItem(KEYS.SETTINGS)
-    if (raw) return JSON.parse(raw)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      return { ...parsed, theme: 'dark' }
+    }
   } catch (e) {
     console.error(e)
   }
@@ -263,7 +266,7 @@ export function loadUserSettings(): UserSettings {
 }
 
 export function saveUserSettings(cfg: UserSettings): void {
-  localStorage.setItem(KEYS.SETTINGS, JSON.stringify(cfg))
+  localStorage.setItem(KEYS.SETTINGS, JSON.stringify({ ...cfg, theme: 'dark' }))
 }
 
 export function loadBlockedAppsToday(): string[] {
