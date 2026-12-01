@@ -16,7 +16,6 @@ import '../features/pattern_lock/presentation/pattern_setup_screen.dart';
 import '../features/pattern_lock/providers/pattern_lock_provider.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/tasks/presentation/pages/tasks_page.dart';
-import '../features/usage/presentation/usage_dashboard_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
@@ -112,12 +111,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const NotesTrashScreen(),
               ),
             ],
-          ),
-          GoRoute(
-            path: '/usage',
-            pageBuilder: (context, state) => const NoTransitionPage(
-              child: UsageDashboardScreen(),
-            ),
           ),
           GoRoute(
             path: '/music',

@@ -190,7 +190,7 @@ class MusicPlaybackController extends StateNotifier<AsyncValue<void>> {
       await HomeWidget.saveWidgetData<bool>('isPlaying', isPlaying);
       await HomeWidget.saveWidgetData<int>('progressPercent', progressPercent);
 
-      // Update Small, Medium, Large & Combined widgets
+      // Update Small, Medium & Large music widgets
       await HomeWidget.updateWidget(
         name: 'MusicWidgetProvider',
         androidName: 'MusicWidgetProvider',
@@ -202,10 +202,6 @@ class MusicPlaybackController extends StateNotifier<AsyncValue<void>> {
       await HomeWidget.updateWidget(
         name: 'MusicLargeWidgetProvider',
         androidName: 'MusicLargeWidgetProvider',
-      );
-      await HomeWidget.updateWidget(
-        name: 'CombinedWidgetProvider',
-        androidName: 'CombinedWidgetProvider',
       );
     } catch (e) {
       debugPrint('HomeWidget sync exception: $e');

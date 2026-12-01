@@ -41,12 +41,6 @@ const List<NavDestinationItem> allNavDestinations = [
     selectedIcon: Icons.note_alt_rounded,
   ),
   NavDestinationItem(
-    path: '/usage',
-    label: 'Usage',
-    icon: Icons.pie_chart_outline_rounded,
-    selectedIcon: Icons.pie_chart_rounded,
-  ),
-  NavDestinationItem(
     path: '/music',
     label: 'Music',
     icon: Icons.music_note_outlined,
@@ -54,7 +48,7 @@ const List<NavDestinationItem> allNavDestinations = [
   ),
 ];
 
-/// Adaptive App Shell with persistent navigation across all seven modules and settings.
+/// Adaptive App Shell with persistent navigation across all five modules and settings.
 class AppShell extends StatelessWidget {
   final Widget child;
 
