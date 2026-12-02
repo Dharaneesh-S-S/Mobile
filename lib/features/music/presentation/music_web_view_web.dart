@@ -15,7 +15,7 @@ Widget buildMusicWebView() {
       viewType,
       (int viewId) {
         final iframe = web.HTMLIFrameElement()
-          ..src = kDebugMode ? 'http://127.0.0.1:5177/' : '/music/index.html'
+          ..src = kDebugMode ? 'http://127.0.0.1:5177/' : '/music/index.html?v=20261202'
           ..style.border = 'none'
           ..style.width = '100%'
           ..style.height = '100%';
