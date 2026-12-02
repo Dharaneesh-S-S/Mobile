@@ -182,21 +182,19 @@ export const BudgetSelectorModal: React.FC<BudgetSelectorModalProps> = ({
               <div
                 key={budget.id}
                 onClick={() => onToggleBudget(budget.id)}
-                className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col gap-2.5 ${
-                  isSelected
-                    ? 'glass-card bg-teal-500/10 border-teal-400/50 shadow-[0_0_20px_rgba(25,230,200,0.15)]'
-                    : 'glass-card bg-[#061817]/60 border-teal-500/15 hover:border-teal-500/35'
-                }`}
+                className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col gap-2.5 ${isSelected
+                  ? 'glass-card bg-teal-500/10 border-teal-400/50 shadow-[0_0_20px_rgba(25,230,200,0.15)]'
+                  : 'glass-card bg-[#061817]/60 border-teal-500/15 hover:border-teal-500/35'
+                  }`}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3 min-w-0">
                     {/* Checkbox */}
                     <div
-                      className={`w-5 h-5 rounded-lg flex items-center justify-center transition-all shrink-0 ${
-                        isSelected
-                          ? 'bg-[#19E6C8] text-black shadow-[0_0_10px_rgba(25,230,200,0.5)]'
-                          : 'border border-teal-500/30 bg-[#030707]'
-                      }`}
+                      className={`w-5 h-5 rounded-lg flex items-center justify-center transition-all shrink-0 ${isSelected
+                        ? 'bg-[#19E6C8] text-black shadow-[0_0_10px_rgba(25,230,200,0.5)]'
+                        : 'border border-teal-500/30 bg-[#030707]'
+                        }`}
                     >
                       {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                     </div>
@@ -216,9 +214,8 @@ export const BudgetSelectorModal: React.FC<BudgetSelectorModalProps> = ({
                       {formatInr(spentPaise, opts)} / {formatInr(budget.amountPaise, opts)}
                     </span>
                     <span
-                      className={`text-[10px] font-mono font-medium ${
-                        isOver ? 'text-[#FF6B6B]' : 'text-[#19E6C8]'
-                      }`}
+                      className={`text-[10px] font-mono font-medium ${isOver ? 'text-[#FF6B6B]' : 'text-[#19E6C8]'
+                        }`}
                     >
                       {isOver
                         ? `Over by ${formatInr(spentPaise - budget.amountPaise, opts)}`

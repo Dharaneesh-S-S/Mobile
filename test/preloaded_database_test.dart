@@ -28,7 +28,7 @@ void main() {
           title: 'Mom Birthday',
           startTimeUtc: nowUtc,
           endTimeUtc: nowUtc,
-          createdAtUtc: nowUtc,
+          creat3333edAtUtc: nowUtc,
           updatedAtUtc: nowUtc,
         ),
       );
