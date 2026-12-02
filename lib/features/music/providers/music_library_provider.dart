@@ -116,7 +116,7 @@ class MusicFolderNotifier extends StateNotifier<MusicFolderState> {
     final prefs = await SharedPreferences.getInstance();
     final folder = prefs.getString('selected_music_folder');
     final includeSub = prefs.getBool('music_include_subfolders') ?? true;
-    final minDuration = prefs.getInt('music_min_duration_seconds') ?? 30;
+    final minDuration = prefs.getInt('music_min_duration_seconds') ?? 0;
     final ignored = prefs.getStringList('music_ignored_folders') ?? [];
     final onboardingDone = prefs.getBool('music_has_completed_onboarding') ?? (folder != null);
 
@@ -255,6 +255,7 @@ const Set<String> supportedAudioExtensions = {
 final songsProvider = FutureProvider<List<SongModel>>((ref) async {
   final folderState = ref.watch(musicFolderStateProvider);
   final folder = folderState.folderPath;
+  if (folder == null || folder.isEmpty) return [];
   final query = ref.watch(onAudioQueryProvider);
   final sortOption = ref.watch(songSortOptionProvider);
   final sortAscending = ref.watch(songSortAscendingProvider);

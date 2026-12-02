@@ -241,7 +241,8 @@ class MusicPlaybackController extends StateNotifier<AsyncValue<void>> {
     }
   }
 
-  /// Plays all songs in the given list, optionally shuffled
+  /// Plays all songs in the given list, optionally in mixed order
+  /// (shuffles the list once so every song plays before any repeats).
   Future<void> playAll(List<SongModel> songs, {bool shuffle = false}) async {
     if (songs.isEmpty) return;
 
@@ -250,9 +251,44 @@ class MusicPlaybackController extends StateNotifier<AsyncValue<void>> {
       targetList.shuffle();
     }
 
+    await _player.setShuffleModeEnabled(false);
+    await _player.setLoopMode(LoopMode.all);
     await playSong(targetList.first, targetList, index: 0);
-    if (shuffle) {
-      await _player.setShuffleModeEnabled(true);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('music_shuffle_mode', shuffle);
+  }
+
+  /// Switches between sequential ("In Order") and non-repeating cycle ("Mixed Order").
+  Future<void> setMixedOrder(bool mixed, List<SongModel> folderSongs) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('music_shuffle_mode', mixed);
+    if (folderSongs.isEmpty) return;
+
+    final current = _ref.read(currentSongProvider);
+    List<SongModel> newQueue = List.from(folderSongs);
+    if (mixed) {
+      newQueue.shuffle();
+      if (current != null) {
+        newQueue.removeWhere((s) => s.id == current.id);
+        newQueue.insert(0, current);
+      }
+    }
+
+    await _player.setShuffleModeEnabled(false);
+    await _player.setLoopMode(LoopMode.all);
+
+    final startIndex = current != null
+        ? newQueue.indexWhere((s) => s.id == current.id).clamp(0, newQueue.length - 1)
+        : 0;
+    final pos = _player.position;
+    final wasPlaying = _player.playing;
+
+    _ref.read(musicQueueProvider.notifier).state = newQueue;
+    final audioSources = newQueue.map(_buildAudioSource).toList();
+    final playlist = ConcatenatingAudioSource(children: audioSources);
+    await _player.setAudioSource(playlist, initialIndex: startIndex, initialPosition: pos);
+    if (wasPlaying) {
+      await _player.play();
     }
   }
 
