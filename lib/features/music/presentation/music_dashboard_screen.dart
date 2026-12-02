@@ -55,9 +55,7 @@ class _MusicDashboardScreenState extends ConsumerState<MusicDashboardScreen> {
 
   Future<void> _toggleFavorite(SongModel song) async {
     final db = ref.read(databaseProvider);
-    final meta = await db.musicDao.getMetadata(song.data);
-    final isFav = meta?.isFavorite ?? false;
-    await db.musicDao.toggleFavorite(song.data, !isFav);
+    await db.musicDao.toggleFavorite(song.data);
     ref.invalidate(favoriteSongsProvider);
   }
 
