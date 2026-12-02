@@ -24,7 +24,7 @@ jobs:
         run: flutter pub get
 
       - name: Build Web Application
-        run: flutter build web --release --no-tree-shake-icons
+        run: flutter build web --release --no-tree-shake-icons --pwa-strategy=none
 
       - name: Deploy to Netlify
         uses: nwtgck/actions-netlify@v3.0

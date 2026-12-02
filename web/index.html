@@ -33,6 +33,29 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <script>
+    (function () {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function (registrations) {
+          var hadController = !!navigator.serviceWorker.controller || registrations.length > 0;
+          var promises = registrations.map(function (r) { return r.unregister(); });
+          if ('caches' in window) {
+            promises.push(
+              caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+              })
+            );
+          }
+          Promise.all(promises).then(function () {
+            if (hadController && !sessionStorage.getItem('sw_cleared')) {
+              sessionStorage.setItem('sw_cleared', '1');
+              window.location.reload();
+            }
+          });
+        });
+      }
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
