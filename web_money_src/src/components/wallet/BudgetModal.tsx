@@ -21,34 +21,12 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({ budget, onClose }) => 
     existingBudget ? (existingBudget.amountPaise / 100).toString() : '20000'
   );
   const [period, setPeriod] = useState<'weekly' | 'monthly' | 'yearly'>('monthly');
-  const [selectedCategories, setSelectedCategories] = useState<Set<string>>(
-    new Set(existingBudget?.categoryIds || [])
-  );
   const [rollover, setRollover] = useState<boolean>(existingBudget?.rollover ?? true);
   const [alertThreshold, setAlertThreshold] = useState<number>(
     existingBudget?.alertThresholdPercent || 80
   );
 
   if (!budget) return null;
-
-  const expenseCategories = categories.filter((c) => c.type === 'expense');
-
-  const toggleCategory = (catId: string) => {
-    setSelectedCategories((prev) => {
-      const next = new Set(prev);
-      if (next.has(catId)) next.delete(catId);
-      else next.add(catId);
-      return next;
-    });
-  };
-
-  const handleSelectAllCategories = () => {
-    if (selectedCategories.size === expenseCategories.length) {
-      setSelectedCategories(new Set());
-    } else {
-      setSelectedCategories(new Set(expenseCategories.map((c) => c.id)));
-    }
-  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,7 +41,7 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({ budget, onClose }) => 
       name: name.trim(),
       amountPaise,
       period,
-      categoryIds: Array.from(selectedCategories),
+      categoryIds: [],
       rollover,
       alertThresholdPercent: alertThreshold,
       createdAt: existingBudget?.createdAt || new Date().toISOString(),
@@ -178,47 +156,6 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({ budget, onClose }) => 
               onChange={(e) => setAlertThreshold(parseInt(e.target.value))}
               className="w-full accent-[#19E6C8]"
             />
-          </div>
-
-          {/* Categories Filter */}
-          <div>
-            <div className="flex items-center justify-between text-xs mb-2">
-              <span className="text-[11px] font-mono text-[#94B5B0] uppercase font-bold tracking-wider">
-                Categories Included
-              </span>
-              <button
-                type="button"
-                onClick={handleSelectAllCategories}
-                className="text-[#19E6C8] hover:underline text-[11px] font-semibold cursor-pointer"
-              >
-                {selectedCategories.size === expenseCategories.length ? 'Deselect All' : 'Select All'}
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1.5 bg-[#030707]/80 rounded-xl border border-teal-500/15">
-              {expenseCategories.map((c) => {
-                const isSelected = selectedCategories.has(c.id);
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => toggleCategory(c.id)}
-                    className={`text-xs px-2.5 py-1 rounded-full flex items-center gap-1.5 transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-teal-500/20 border border-teal-500/40 text-[#19E6C8]'
-                        : 'bg-[#061817] border border-teal-500/15 text-[#94B5B0] hover:text-white'
-                    }`}
-                  >
-                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: c.color }} />
-                    <span>{c.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {selectedCategories.size === 0 && (
-              <span className="text-[10px] text-[#5B7B76] mt-1 block">
-                (No categories selected = applies to all expense categories)
-              </span>
-            )}
           </div>
 
           {/* Actions */}

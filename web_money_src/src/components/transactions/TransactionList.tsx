@@ -52,17 +52,45 @@ export const TransactionList: React.FC = () => {
   // Multi-select state
   const [isSelectMode, setIsSelectMode] = useState<boolean>(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [statusFilter, setStatusFilter] = useState<'all' | 'income' | 'expense' | 'return'>('all');
 
   // Category and Wallet change picker modal for bulk actions
   const [bulkCategoryPickerOpen, setBulkCategoryPickerOpen] = useState<boolean>(false);
   const [bulkWalletPickerOpen, setBulkWalletPickerOpen] = useState<boolean>(false);
   const [bulkBudgetPickerOpen, setBulkBudgetPickerOpen] = useState<boolean>(false);
 
+  const displayedRecords = useMemo(() => {
+    if (statusFilter === 'income') {
+      return filteredRecords.filter((r) => r.type === 'income');
+    }
+    if (statusFilter === 'expense') {
+      return filteredRecords.filter((r) => r.type === 'expense');
+    }
+    if (statusFilter === 'return') {
+      return filteredRecords.filter((r) => r.type === 'expense' && r.isReturn && !r.isReturned);
+    }
+    return filteredRecords;
+  }, [filteredRecords, statusFilter]);
+
+  const filterCounts = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    let pendingReturn = 0;
+    for (const r of filteredRecords) {
+      if (r.type === 'income') income++;
+      else if (r.type === 'expense') {
+        expense++;
+        if (r.isReturn && !r.isReturned) pendingReturn++;
+      }
+    }
+    return { all: filteredRecords.length, income, expense, return: pendingReturn };
+  }, [filteredRecords]);
+
   // Group records by day
   const dayGroups = useMemo(() => {
     const groupsMap = new Map<string, DayGroup>();
 
-    for (const r of filteredRecords) {
+    for (const r of displayedRecords) {
       const { dayNumber, weekdayStr, monthYearStr } = formatTransactionDateTime(r.dateTime);
       const dayKey = r.dateTime.split('T')[0];
 
@@ -91,7 +119,7 @@ export const TransactionList: React.FC = () => {
     }
 
     return Array.from(groupsMap.values());
-  }, [filteredRecords]);
+  }, [displayedRecords]);
 
   // Desktop Intelligence: Top Expense Categories
   const topExpenseCategories = useMemo(() => {
@@ -213,6 +241,45 @@ export const TransactionList: React.FC = () => {
           {/* Financial Statistics Graph placed above transactions (replaces Quick Add) */}
           <TransactionStatisticsGraph />
 
+          {/* Status Filter Bar: All, Income, Expense, Return */}
+          <div className="mx-2 md:mx-0 mb-3 flex items-center gap-1.5 overflow-x-auto pb-1">
+            {(
+              [
+                { id: 'all', label: 'All', count: filterCounts.all },
+                { id: 'income', label: 'Income', count: filterCounts.income },
+                { id: 'expense', label: 'Expense', count: filterCounts.expense },
+                { id: 'return', label: 'Return', count: filterCounts.return },
+              ] as const
+            ).map((tab) => {
+              const active = statusFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                    active
+                      ? tab.id === 'expense'
+                        ? 'bg-[#FF6B6B] text-[#030807] shadow-[0_0_12px_rgba(255,107,107,0.4)]'
+                        : tab.id === 'return'
+                        ? 'bg-amber-400 text-[#030807] shadow-[0_0_12px_rgba(245,158,11,0.4)]'
+                        : 'bg-[#19E6C8] text-[#030807] shadow-[0_0_12px_rgba(25,230,200,0.4)]'
+                      : 'bg-[#061817]/80 text-[#94B5B0] border border-teal-500/20 hover:text-white'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
+                      active ? 'bg-black/20 text-[#030807]' : 'bg-teal-500/10 text-[#94B5B0]'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           {/* Bulk Action Bar (when selecting items) */}
           {isSelectMode && (
             <div className="mx-4 md:mx-0 mb-3 px-4 py-2.5 glass-card bg-[#061817]/90 border border-teal-500/30 rounded-2xl flex items-center justify-between animate-in fade-in slide-in-from-top-2 duration-150 shadow-[0_0_20px_rgba(25,230,200,0.15)]">
@@ -279,7 +346,7 @@ export const TransactionList: React.FC = () => {
           )}
 
           {/* Transactions List or Empty State */}
-          {filteredRecords.length === 0 ? (
+          {displayedRecords.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center py-16 px-6 text-center select-none glass-card rounded-3xl mx-4 md:mx-0 border border-teal-500/20">
               <div className="w-20 h-20 rounded-3xl bg-teal-500/10 border border-teal-500/25 flex items-center justify-center mb-4 text-[#19E6C8] shadow-[0_0_25px_rgba(25,230,200,0.2)]">
                 <PlusCircle className="w-10 h-10 stroke-[1.5]" />

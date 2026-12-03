@@ -41,13 +41,8 @@ export const WalletView: React.FC = () => {
       let transactionCount = 0;
       for (const r of filteredRecords) {
         if (r.type === 'expense') {
-          const hasBudgetIds = Array.isArray(r.budgetIds);
-          const isExplicit = hasBudgetIds && r.budgetIds!.includes(b.id);
-          const isCategoryMatch =
-            !hasBudgetIds &&
-            (b.categoryIds.length === 0 || b.categoryIds.includes(r.categoryId));
-
-          if (isExplicit || isCategoryMatch) {
+          const isExplicit = Array.isArray(r.budgetIds) && r.budgetIds.includes(b.id);
+          if (isExplicit) {
             spentPaise += r.amountPaise;
             transactionCount++;
           }

@@ -67,6 +67,10 @@ export interface Record {
   splitLines?: SplitLine[];
   recurringId?: string;
   budgetIds?: string[]; // Multiple budget assignments
+  isReturn?: boolean; // Expense marked as amount to get back
+  isReturned?: boolean; // True once the return amount has been received back
+  returnedAt?: string; // ISO timestamp when marked as got back
+  settledReturnRecordId?: string; // Income record link to the settled return expense
   isSample?: boolean;
   createdAt: string;
   updatedAt: string;

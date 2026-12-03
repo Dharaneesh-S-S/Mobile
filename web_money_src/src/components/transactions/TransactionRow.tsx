@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Image as ImageIcon, Layers, Trash2, CheckSquare, Square } from 'lucide-react';
+import { ArrowRight, Layers, Trash2, CheckSquare, Square } from 'lucide-react';
 import { Record } from '../../types/money';
 import { useMoney } from '../../context/MoneyContext';
 import { DynamicIcon } from '../common/IconHelper';
@@ -34,6 +34,9 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
     useInternationalGrouping: settings.numberGrouping === 'intl',
   };
 
+  const isStruckOutReturn = record.type === 'expense' && !!record.isReturn && !!record.isReturned;
+  const isPendingReturn = record.type === 'expense' && !!record.isReturn && !record.isReturned;
+
   // Color and symbol per type
   let amountText = '';
   let amountColor = '';
@@ -43,7 +46,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
     amountColor = 'text-[#19E6C8] text-glow-teal';
   } else if (record.type === 'expense') {
     amountText = `-${formatInr(record.amountPaise, opts)}`;
-    amountColor = 'text-[#FF6B6B] text-glow-coral';
+    amountColor = isStruckOutReturn ? 'text-[#94B5B0] line-through' : 'text-[#FF6B6B] text-glow-coral';
   } else {
     // Transfer
     amountText = formatInr(record.amountPaise, opts);
@@ -67,7 +70,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       }}
       className={`group relative flex items-center justify-between px-4 py-3.5 hover:bg-teal-950/20 active:bg-teal-950/40 cursor-pointer transition-colors border-b border-teal-500/10 select-none ${
         isSelected ? 'bg-teal-500/10' : ''
-      }`}
+      } ${isStruckOutReturn ? 'opacity-60' : ''}`}
     >
       {/* Left: Checkbox (if select mode) + Category Icon + Info */}
       <div className="flex items-center gap-3 min-w-0 pr-3">
@@ -116,16 +119,20 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
         {/* Description & Wallet Details */}
         <div className="flex flex-col min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="text-sm font-semibold text-[#F4FFFD] truncate">
+            <span className={`text-sm font-semibold text-[#F4FFFD] truncate ${isStruckOutReturn ? 'line-through text-[#94B5B0]' : ''}`}>
               {record.type === 'transfer'
                 ? `Transfer: ${wallet?.name || 'Wallet'} → ${toWallet?.name || 'Wallet'}`
                 : record.description}
             </span>
 
-            {/* Badges: Image, Split */}
-            {record.imageBlobs && record.imageBlobs.length > 0 && (
-              <span title="Has attachment" className="text-[#19E6C8]">
-                <ImageIcon className="w-3.5 h-3.5" />
+            {isPendingReturn && (
+              <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold font-mono shrink-0">
+                Return
+              </span>
+            )}
+            {isStruckOutReturn && (
+              <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold font-mono shrink-0">
+                Returned
               </span>
             )}
             {record.splitLines && record.splitLines.length > 0 && (
@@ -151,12 +158,6 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
                     .filter(Boolean)
                     .join(', ')}
                 </span>
-              </>
-            )}
-            {record.memo && (
-              <>
-                <span className="text-[#5B7B76]">•</span>
-                <span className="truncate max-w-[140px] text-[#5B7B76]">{record.memo}</span>
               </>
             )}
           </div>

@@ -62,6 +62,7 @@ export function App() {
   const [duration, setDuration] = useState(0)
 
   const folderInputRef = useRef<HTMLInputElement>(null)
+  const filesInputRef = useRef<HTMLInputElement>(null)
   const tracksRef = useRef<Track[]>(tracks)
   const currentTrackRef = useRef<Track | null>(currentTrack)
   const orderRef = useRef<PlaybackOrder>(playbackOrder)
@@ -301,29 +302,39 @@ export function App() {
     return results
   }
 
-  const handleSelectFolder = async () => {
+  const handleSelectFolder = () => {
     setImportStatus('')
-    if ('showDirectoryPicker' in window) {
-      try {
-        // @ts-ignore
-        const dirHandle: FileSystemDirectoryHandle = await window.showDirectoryPicker({
-          id: 'music-folder-picker',
-          mode: 'read',
-        })
-        setIsImporting(true)
-        setImportStatus('Scanning folder...')
-        const entries = await readDirectoryEntries(dirHandle, dirHandle.name)
-        await importFolderFiles(entries, dirHandle.name)
-        return
-      } catch (err: any) {
-        if (err?.name === 'AbortError') {
+    const isInIframe = typeof window !== 'undefined' && window.self !== window.top
+    if (!isInIframe && 'showDirectoryPicker' in window) {
+      // Only use showDirectoryPicker in top-level window; inside an iframe it throws SecurityError
+      // and consumes the user activation gesture before fallback click() can run.
+      ;(async () => {
+        try {
+          // @ts-ignore
+          const dirHandle: FileSystemDirectoryHandle = await window.showDirectoryPicker({
+            id: 'music-folder-picker',
+            mode: 'read',
+          })
+          setIsImporting(true)
+          setImportStatus('Scanning folder...')
+          const entries = await readDirectoryEntries(dirHandle, dirHandle.name)
+          if (entries.length === 0) {
+            setIsImporting(false)
+            setImportStatus('No supported audio files found in that folder.')
+            return
+          }
+          await importFolderFiles(entries, dirHandle.name)
+        } catch (err: any) {
           setIsImporting(false)
-          return
+          if (err?.name !== 'AbortError') {
+            setImportStatus('Could not open folder picker. Try selecting audio files below.')
+          }
         }
-        // SecurityError inside iframe / mobile browser -> fall back to webkitdirectory input
-        setIsImporting(false)
-      }
+      })()
+      return
     }
+
+    // Synchronous click preserves browser user gesture inside iframe / WebView
     folderInputRef.current?.click()
   }
 
@@ -332,7 +343,7 @@ export function App() {
     if (!files || files.length === 0) return
 
     const entries: { file: File; relativePath: string }[] = []
-    let detectedFolder = 'Selected Folder'
+    let detectedFolder = 'Music Folder'
 
     for (let i = 0; i < files.length; i++) {
       const f = files[i]
@@ -347,6 +358,10 @@ export function App() {
     }
 
     e.target.value = ''
+    if (entries.length === 0) {
+      setImportStatus('No supported audio files (.mp3, .m4a, .aac, .flac, .wav, .ogg, .opus) found.')
+      return
+    }
     await importFolderFiles(entries, detectedFolder)
   }
 
@@ -420,7 +435,7 @@ export function App() {
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[#030707] text-[#F4FFFD] select-none overflow-hidden font-sans">
-      {/* Hidden webkitdirectory input fallback */}
+      {/* Hidden webkitdirectory input */}
       <input
         ref={folderInputRef}
         type="file"
@@ -428,7 +443,15 @@ export function App() {
         webkitdirectory=""
         directory=""
         multiple
-        accept="audio/*"
+        onChange={handleFolderInputChange}
+        className="hidden"
+      />
+      {/* Hidden multi-file audio fallback input */}
+      <input
+        ref={filesInputRef}
+        type="file"
+        multiple
+        accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus"
         onChange={handleFolderInputChange}
         className="hidden"
       />
@@ -462,10 +485,22 @@ export function App() {
               type="button"
               disabled={isImporting}
               onClick={handleSelectFolder}
-              className="mt-6 w-full py-3.5 px-5 rounded-full bg-[#19E6C8] hover:bg-[#2DD4BF] text-[#030707] font-extrabold text-sm shadow-[0_0_24px_rgba(25,230,200,0.35)] transition active:scale-95 disabled:opacity-60 flex items-center justify-center gap-2"
+              className="mt-6 w-full py-3.5 px-5 rounded-full bg-[#19E6C8] hover:bg-[#2DD4BF] text-[#030707] font-extrabold text-sm shadow-[0_0_24px_rgba(25,230,200,0.35)] transition active:scale-95 disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
             >
               <FolderOpen className="w-4 h-4 stroke-[2.5]" />
               <span>{isImporting ? 'Loading Songs...' : 'Choose Folder'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isImporting}
+              onClick={() => {
+                setImportStatus('')
+                filesInputRef.current?.click()
+              }}
+              className="mt-2.5 w-full py-2.5 px-4 rounded-full bg-[#081A18] hover:bg-teal-500/15 border border-teal-500/25 text-[#94B5B0] hover:text-[#19E6C8] font-semibold text-xs transition active:scale-95 disabled:opacity-60 cursor-pointer"
+            >
+              Or Select Audio Files Directly
             </button>
           </div>
         </div>

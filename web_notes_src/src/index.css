@@ -34,11 +34,19 @@
 .ProseMirror {
   outline: none;
   min-height: 480px;
+  caret-color: #19E6C8;
+  font-size: 15px;
+  line-height: 1.75;
+  color: #F4FFFD;
+}
+
+.ProseMirror ::selection {
+  background: rgba(25, 230, 200, 0.25);
 }
 
 .ProseMirror p {
   margin-bottom: 0.85em;
-  line-height: 1.7;
+  line-height: 1.75;
 }
 
 .ProseMirror h1 {
@@ -73,29 +81,32 @@
 }
 
 .ProseMirror blockquote {
-  border-left: 3px solid #6366f1;
-  padding-left: 1rem;
+  border-left: 3px solid #19E6C8;
+  background: rgba(25, 230, 200, 0.06);
+  padding: 0.5rem 1rem;
+  border-radius: 0 0.5rem 0.5rem 0;
   margin-left: 0;
   margin-right: 0;
   font-style: italic;
-  color: #64748b;
+  color: #94B5B0;
 }
 
 .ProseMirror code {
   font-family: 'Fira Code', monospace;
-  background-color: rgba(99, 102, 241, 0.08);
-  color: #4f46e5;
+  background-color: rgba(25, 230, 200, 0.12);
+  color: #19E6C8;
   padding: 0.15rem 0.35rem;
   border-radius: 0.25rem;
   font-size: 0.9em;
 }
 
 .ProseMirror pre {
-  background: #0f172a;
-  color: #f8fafc;
+  background: #030707;
+  border: 1px solid rgba(45, 212, 191, 0.2);
+  color: #F4FFFD;
   font-family: 'Fira Code', monospace;
   padding: 0.85rem 1rem;
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   overflow-x: auto;
   margin: 1rem 0;
 }
@@ -189,7 +200,7 @@
 
 /* Placeholder */
 .ProseMirror p.is-editor-empty:first-child::before {
-  color: #94a3b8;
+  color: #5B7B76;
   content: attr(data-placeholder);
   float: left;
   height: 0;

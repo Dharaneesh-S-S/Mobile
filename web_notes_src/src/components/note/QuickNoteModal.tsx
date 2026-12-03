@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   Pin, Check, Bell, UserPlus, Palette, Image as ImageIcon,
   Archive, MoreVertical, CheckSquare, Sparkles, Printer, Copy,
@@ -48,6 +48,28 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
 
   const [showColorPicker, setShowColorPicker] = useState(false)
   const [showMoreMenu, setShowMoreMenu] = useState(false)
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const newItemInputRef = useRef<HTMLInputElement | null>(null)
+
+  // Auto-grow textarea height as user types
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.max(180, el.scrollHeight)}px`
+  }, [body, isChecklist])
+
+  // Keyboard shortcuts: Escape or Ctrl/Cmd+Enter saves & closes
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && e.key === 'Enter')) {
+        e.preventDefault()
+        handleSaveAndClose()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
 
   // Undo / Redo history for modal
   const [history, setHistory] = useState<{ title: string; body: string; checklist: ChecklistItem[] }[]>([])
@@ -152,18 +174,17 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
   const activeChecklist = checklist.filter(c => !c.completed)
   const completedChecklist = checklist.filter(c => c.completed)
 
-  const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
-  const themeStyles = getCardThemeStyles(color, isDark)
+  const themeStyles = getCardThemeStyles(color, true)
   const patternObj = pattern && pattern !== 'none' ? getNotePattern(pattern) : null
 
   return (
     <div
       onClick={handleSaveAndClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-md animate-in fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-xl rounded-2xl shadow-2xl border flex flex-col max-h-[90vh] overflow-hidden relative animate-in zoom-in-95 duration-150 ${themeStyles.className}`}
+        className={`w-full max-w-xl rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] border border-teal-500/25 flex flex-col max-h-[90vh] overflow-hidden relative animate-in zoom-in-95 duration-150 bg-[#061817] text-[#F4FFFD] ${themeStyles.className}`}
         style={themeStyles.style}
       >
         {/* Subtle Corner Watermark if pattern selected */}
@@ -175,13 +196,13 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
         )}
 
         {/* Modal Top Header */}
-        <div className="p-4 pb-2 flex items-center justify-between relative z-10 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xs border-b border-slate-100 dark:border-slate-800">
+        <div className="px-4 py-3 flex items-center justify-between gap-2 relative z-10 bg-[#061817]/95 backdrop-blur-md border-b border-teal-500/20">
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Title"
-            className="flex-1 bg-transparent font-semibold text-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+            placeholder="Title..."
+            className="flex-1 bg-transparent font-bold text-lg text-[#F4FFFD] placeholder:text-[#5B7B76] focus:outline-none caret-[#19E6C8]"
           />
 
           <div className="flex items-center gap-1 shrink-0">
@@ -214,7 +235,12 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
         </div>
 
         {/* Modal Scrollable Body */}
-        <div className="p-4 flex-1 overflow-y-auto space-y-3 relative z-10 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xs">
+        <div
+          onClick={() => {
+            if (!isChecklist) textareaRef.current?.focus()
+          }}
+          className="p-4 flex-1 overflow-y-auto space-y-3 relative z-10 bg-[#040e0d]/95 backdrop-blur-xs cursor-text"
+        >
           {/* Attachments collage */}
           {attachments.length > 0 && (
             <div className="grid grid-cols-3 gap-2">
@@ -244,17 +270,19 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
           {/* Note Body or Checklist */}
           {!isChecklist ? (
             <textarea
+              ref={textareaRef}
+              autoFocus
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="Note..."
-              rows={6}
-              className="w-full bg-transparent text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none resize-none leading-relaxed"
+              placeholder="Start typing your note..."
+              rows={7}
+              className="w-full min-h-[180px] bg-transparent text-[15px] text-[#F4FFFD] placeholder:text-[#5B7B76] focus:outline-none resize-none leading-7 caret-[#19E6C8] selection:bg-[#19E6C8]/25"
             />
           ) : (
             <div className="space-y-2 text-xs">
               {/* Active items */}
-              {activeChecklist.map((item, idx) => (
-                <div key={item.id} className="flex items-center gap-2 group">
+              {activeChecklist.map((item) => (
+                <div key={item.id} className="flex items-center gap-2.5 group py-1 px-2 rounded-xl hover:bg-teal-950/30 transition-colors">
                   <input
                     type="checkbox"
                     checked={item.completed}
@@ -264,7 +292,7 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
                       if (targetIdx !== -1) updated[targetIdx].completed = e.target.checked
                       setChecklist(updated)
                     }}
-                    className="rounded border-teal-500/30 text-[#19E6C8] focus:ring-[#19E6C8] w-4 h-4 bg-[#051211]"
+                    className="rounded border-teal-500/40 text-[#19E6C8] focus:ring-[#19E6C8] w-4 h-4 bg-[#051211] cursor-pointer"
                   />
                   <input
                     type="text"
@@ -275,12 +303,12 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
                       if (targetIdx !== -1) updated[targetIdx].text = e.target.value
                       setChecklist(updated)
                     }}
-                    className="flex-1 bg-transparent border-none focus:outline-none text-slate-800 dark:text-slate-200 text-xs"
+                    className="flex-1 bg-transparent border-none focus:outline-none text-[#F4FFFD] text-sm caret-[#19E6C8]"
                   />
                   <button
                     type="button"
                     onClick={() => setChecklist(checklist.filter(c => c.id !== item.id))}
-                    className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500 transition-opacity"
+                    className="opacity-60 sm:opacity-0 sm:group-hover:opacity-100 p-1 text-[#94B5B0] hover:text-[#FF6B6B] transition-opacity cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -288,15 +316,19 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
               ))}
 
               {/* Add item row */}
-              <div className="flex items-center gap-2 pt-1">
-                <Plus className="w-4 h-4 text-slate-400" />
+              <div
+                onClick={() => newItemInputRef.current?.focus()}
+                className="flex items-center gap-2.5 pt-1 px-2 py-1.5 rounded-xl border border-dashed border-teal-500/25 hover:border-teal-500/45 transition-colors cursor-text"
+              >
+                <Plus className="w-4 h-4 text-[#19E6C8]" />
                 <input
+                  ref={newItemInputRef}
                   type="text"
                   value={newItemText}
                   onChange={(e) => setNewItemText(e.target.value)}
                   onKeyDown={handleAddChecklistItem}
-                  placeholder="List item (Enter to add)"
-                  className="flex-1 bg-transparent border-none focus:outline-none text-xs text-slate-800 dark:text-slate-200"
+                  placeholder="List item (Press Enter to add)..."
+                  className="flex-1 bg-transparent border-none focus:outline-none text-sm text-[#F4FFFD] placeholder:text-[#5B7B76] caret-[#19E6C8]"
                 />
               </div>
 
@@ -349,13 +381,13 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
             {labels.map((lbl) => (
               <span
                 key={lbl}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-medium"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-500/15 border border-teal-500/25 text-[#19E6C8] text-[11px] font-medium"
               >
                 #{lbl}
                 <button
                   type="button"
                   onClick={() => setLabels(labels.filter(l => l !== lbl))}
-                  className="hover:text-red-500"
+                  className="hover:text-[#FF6B6B]"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -370,7 +402,7 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
                   onChange={(e) => setNewLabelInput(e.target.value)}
                   placeholder="Label name..."
                   autoFocus
-                  className="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-full px-2 py-0.5 text-[11px] focus:outline-none"
+                  className="bg-[#030707] border border-teal-500/30 rounded-full px-2.5 py-0.5 text-[11px] text-[#F4FFFD] placeholder:text-[#5B7B76] focus:outline-none focus:border-[#19E6C8]"
                 />
                 <button type="submit" className="text-[#19E6C8] text-[11px] font-bold">Add</button>
               </form>
@@ -378,7 +410,7 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowLabelInput(true)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 hover:text-slate-700 text-[11px]"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-dashed border-teal-500/30 text-[#94B5B0] hover:text-[#19E6C8] hover:border-teal-500/50 text-[11px] transition-colors"
               >
                 <Tag className="w-3 h-3" />
                 <span>Add label</span>
@@ -388,8 +420,8 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
         </div>
 
         {/* Modal Bottom Action Bar */}
-        <div className="p-3 px-4 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/90 relative z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs">
-          <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+        <div className="p-3 px-4 flex items-center justify-between border-t border-teal-500/20 relative z-10 bg-[#061817]/95 backdrop-blur-md">
+          <div className="flex items-center gap-1 text-[#94B5B0]">
             {/* Remind me */}
             <button
               type="button"

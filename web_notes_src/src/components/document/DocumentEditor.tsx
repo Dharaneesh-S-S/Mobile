@@ -57,7 +57,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   const [showOutline, setShowOutline] = useState(false)
   const [showComments, setShowComments] = useState(false)
   const [isDistractionFree, setIsDistractionFree] = useState(false)
-  const [isDarkPage, setIsDarkPage] = useState(false)
+  const [isDarkPage, setIsDarkPage] = useState(true)
   const [spellcheck, setSpellcheck] = useState(true)
 
   // Modals & panels
@@ -89,7 +89,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
       paperSize: 'A4',
       orientation: 'portrait',
       margins: { top: 1, right: 1, bottom: 1, left: 1 },
-      pageColor: '#ffffff',
+      pageColor: '#061817',
       headerText: '',
       footerText: '',
       showPageNumbers: true,
@@ -126,6 +126,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
       CharacterCount,
     ],
     content: note.content || '<p></p>',
+    autofocus: 'end',
     editable: mode !== 'viewing',
     onUpdate: ({ editor }) => {
       setSaveStatus('saving')
@@ -195,7 +196,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   useEffect(() => {
     return () => {
       if (speechRecognitionRef.current) {
-        try { speechRecognitionRef.current.stop() } catch (err) {}
+        try { speechRecognitionRef.current.stop() } catch (err) { }
       }
       if (window.speechSynthesis) {
         window.speechSynthesis.cancel()
@@ -444,15 +445,15 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   const pageDims = getPageDimensions()
 
   return (
-    <div className="fixed inset-0 z-40 bg-slate-100 dark:bg-slate-950 flex flex-col overflow-hidden text-slate-800 dark:text-slate-100 select-none">
+    <div className="fixed inset-0 z-40 bg-[#030707] flex flex-col overflow-hidden text-[#F4FFFD] select-none">
       {/* TOP BAR: Logo/Back, Title, Save status, Action buttons */}
       {!isDistractionFree && (
-        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-2 flex items-center justify-between z-30 shrink-0">
+        <div className="bg-[#061817]/95 backdrop-blur-xl border-b border-teal-500/20 px-4 py-2 flex items-center justify-between z-30 shrink-0">
           <div className="flex items-center gap-3 flex-1 min-w-0 mr-4">
             {/* Back button */}
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+              className="p-1.5 rounded-lg hover:bg-teal-950/60 text-[#94B5B0] hover:text-white transition-colors"
               title="Return to Notes Grid"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -469,11 +470,11 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                     debouncedSave()
                   }}
                   placeholder="Document Title..."
-                  className="font-bold text-base md:text-lg bg-transparent text-slate-900 dark:text-white border-b border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 focus:outline-none px-1 py-0.5 rounded transition-all w-full max-w-md truncate"
+                  className="font-bold text-base md:text-lg bg-transparent text-[#F4FFFD] border-b border-transparent hover:border-teal-500/30 focus:border-[#19E6C8] focus:outline-none px-1 py-0.5 rounded transition-all w-full max-w-md truncate"
                 />
 
                 {/* Document badge */}
-                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60">
+                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-500/15 text-[#19E6C8] border border-teal-500/30">
                   Document
                 </span>
               </div>
@@ -545,9 +546,8 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
             {/* Comments Toggle Button */}
             <button
               onClick={() => setShowComments(!showComments)}
-              className={`p-1.5 rounded-lg transition-colors relative ${
-                showComments ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-600' : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
+              className={`p-1.5 rounded-lg transition-colors relative ${showComments ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-600' : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
               title="Toggle Comments panel"
             >
               <MessageSquare className="w-4 h-4" />
@@ -612,11 +612,11 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         )}
 
         {/* Center Page Canvas Container */}
-        <div className="flex-1 overflow-auto p-4 md:p-8 flex flex-col items-center justify-start bg-slate-200/70 dark:bg-slate-950 transition-all">
+        <div className="flex-1 overflow-auto p-4 md:p-8 flex flex-col items-center justify-start bg-[#030707] transition-all">
           {/* Simulated Page Ruler */}
           {showRuler && isPageView && !isDistractionFree && (
             <div
-              className="bg-white/80 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-800 rounded-t-sm h-4 flex items-center justify-between px-2 text-[9px] text-slate-400 select-none mb-1 shadow-xs"
+              className="bg-[#061817]/90 border border-teal-500/20 rounded-t-lg h-4 flex items-center justify-between px-2 text-[9px] text-[#94B5B0] select-none mb-1 shadow-xs"
               style={{ width: pageDims.width, transform: `scale(${zoom / 100})`, transformOrigin: 'top center' }}
             >
               <span>1</span>
@@ -632,185 +632,203 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 
           {/* Actual Page Sheet Canvas */}
           <div
-            className={`transition-all duration-200 select-text ${
-              isPageView
-                ? 'rounded-sm shadow-xl border border-slate-300/80 dark:border-slate-800'
-                : 'w-full max-w-4xl rounded-xl shadow-md border border-slate-200 dark:border-slate-800'
+            className={`transition-all duration-200 select-text ${onClick = {() => editor?.chain().focus().run()}
+          className={`transition-all duration-200 select-text cursor-text ${isPageView
+            ? 'rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] border border-teal-500/20'
+            : 'w-full max-w-4xl rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] border border-teal-500/20'
             }`}
-            style={{
-              width: isPageView ? pageDims.width : '100%',
-              minHeight: isPageView ? pageDims.minHeight : '85vh',
-              backgroundColor: isDarkPage ? '#0f172a' : (pageSetup.pageColor || '#ffffff'),
-              color: isDarkPage ? '#f8fafc' : '#0f172a',
-              padding: isPageView
-                ? `${pageSetup.margins.top * 48}px ${pageSetup.margins.right * 48}px ${pageSetup.margins.bottom * 48}px ${pageSetup.margins.left * 48}px`
-                : '36px 48px',
-              transform: isPageView ? `scale(${zoom / 100})` : 'none',
-              transformOrigin: 'top center',
+          style={{
+            width: isPageView ? pageDims.width : '100%',
+            minHeight: isPageView ? pageDims.minHeight : '85vh',
+            backgroundColor: isDarkPage
+              ? '#061817'
+              : pageSetup.pageColor && pageSetup.pageColor.toLowerCase() !== '#ffffff'
+                ? pageSetup.pageColor
+                : '#061817',
+            color: isDarkPage ? '#F4FFFD' : '#F4FFFD',
+            padding: isPageView
+              ? `${pageSetup.margins.top * 48}px ${pageSetup.margins.right * 48}px ${pageSetup.margins.bottom * 48}px ${pageSetup.margins.left * 48}px`
+              : '36px 48px',
+                ? '28px clamp(20px, 5vw, 48px)'
+            : '28px clamp(20px, 5vw, 48px)',
+            transform: isPageView ? `scale(${zoom / 100})` : 'none',
+          transformOrigin: 'top center',
             }}
           >
-            {/* Page Header (if configured) */}
-            {isPageView && pageSetup.headerText && (
-              <div className="text-[11px] text-slate-400 border-b border-slate-200 dark:border-slate-800 pb-2 mb-6 flex justify-between items-center">
-                <span>{pageSetup.headerText}</span>
-                <span className="font-mono text-[10px]">{title}</span>
-              </div>
-            )}
-
-            {/* TipTap Editor Content */}
-            <div className={`prose max-w-none text-sm leading-relaxed ${isDarkPage ? 'prose-invert' : ''}`}>
-              <EditorContent
-                editor={editor}
-                spellCheck={spellcheck}
-                className="focus:outline-none min-h-[500px]"
-              />
+          {/* Page Header (if configured) */}
+          {isPageView && pageSetup.headerText && (
+            <div className="text-[11px] text-[#94B5B0] border-b border-teal-500/20 pb-2 mb-6 flex justify-between items-center">
+              <span>{pageSetup.headerText}</span>
+              <span className="font-mono text-[10px]">{title}</span>
             </div>
+          )}
 
-            {/* Page Footer (if configured) */}
-            {isPageView && (pageSetup.footerText || pageSetup.showPageNumbers) && (
-              <div className="text-[11px] text-slate-400 border-t border-slate-200 dark:border-slate-800 pt-3 mt-12 flex justify-between items-center">
-                <span>{pageSetup.footerText || ''}</span>
-                {pageSetup.showPageNumbers && (
-                  <span className="font-mono text-[10px]">Page 1 of 1</span>
-                )}
-              </div>
-            )}
+          {/* TipTap Editor Content */}
+          <div className="prose prose-invert max-w-none text-sm leading-relaxed text-[#F4FFFD]">
+            <EditorContent
+              editor={editor}
+              spellCheck={spellcheck}
+              className="focus:outline-none min-h-[500px] text-[#F4FFFD]"
+            />
           </div>
+
+          {/* Page Footer (if configured) */}
+          {isPageView && (pageSetup.footerText || pageSetup.showPageNumbers) && (
+            <div className="text-[11px] text-[#94B5B0] border-t border-teal-500/20 pt-3 mt-12 flex justify-between items-center">
+              <span>{pageSetup.footerText || ''}</span>
+              {pageSetup.showPageNumbers && (
+                <span className="font-mono text-[10px]">Page 1 of 1</span>
+              )}
+            </div>
+          )}
         </div>
-
-        {/* Comments Sidebar */}
-        {showComments && !isDistractionFree && (
-          <DocumentComments
-            comments={comments}
-            onAddComment={handleAddComment}
-            onAddReply={handleAddReply}
-            onToggleResolve={handleToggleResolveComment}
-            onDeleteComment={handleDeleteComment}
-            onClose={() => setShowComments(false)}
-            selectedText={selectedText}
-          />
-        )}
-
-        {/* Floating Find & Replace */}
-        {showFindReplace && (
-          <DocumentFindReplace
-            onClose={() => setShowFindReplace(false)}
-            onFind={handleFind}
-            onReplace={handleReplace}
-            onReplaceAll={handleReplaceAll}
-            onNext={() => {}}
-            onPrev={() => {}}
-            matchIndex={searchMatches.index}
-            totalMatches={searchMatches.total}
-          />
-        )}
       </div>
 
-      {/* STATUS BAR AT BOTTOM */}
-      {!isDistractionFree && editor && (
-        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-4 py-1.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 shrink-0 select-none">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setShowWordCount(true)}
-              className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-            >
-              Words: <strong>{editor.getText().trim() ? editor.getText().trim().split(/\s+/).length : 0}</strong>
-            </button>
-            <span>
-              Characters: <strong>{editor.getText().length}</strong>
-            </span>
-            <span className="hidden sm:inline">
-              Page: <strong>1 of 1</strong> ({pageSetup.paperSize})
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setIsPageView(!isPageView)}
-              className="hover:text-slate-800 dark:hover:text-white transition-colors"
-            >
-              {isPageView ? 'Page View' : 'Continuous View'}
-            </button>
-            <span>Zoom: {zoom}%</span>
-          </div>
-        </div>
-      )}
-
-      {/* MODALS */}
-      {showPageSetup && (
-        <PageSetupModal
-          initialSetup={pageSetup}
-          onSave={(newSetup) => {
-            setPageSetup(newSetup)
-            debouncedSave()
-          }}
-          onClose={() => setShowPageSetup(false)}
-        />
-      )}
-
-      {showWordCount && editor && (
-        <WordCountModal
-          content={editor.getHTML()}
+      {/* Comments Sidebar */}
+      {showComments && !isDistractionFree && (
+        <DocumentComments
+          comments={comments}
+          onAddComment={handleAddComment}
+          onAddReply={handleAddReply}
+          onToggleResolve={handleToggleResolveComment}
+          onDeleteComment={handleDeleteComment}
+          onClose={() => setShowComments(false)}
           selectedText={selectedText}
-          onClose={() => setShowWordCount(false)}
         />
       )}
 
-      {showVersionHistory && editor && (
-        <VersionHistoryModal
-          versions={versions}
-          currentTitle={title}
-          currentContent={editor.getHTML()}
-          onRestore={handleRestoreVersion}
-          onSaveNamedVersion={handleSaveNamedVersion}
-          onClose={() => setShowVersionHistory(false)}
+      {/* Floating Find & Replace */}
+      {showFindReplace && (
+        <DocumentFindReplace
+          onClose={() => setShowFindReplace(false)}
+          onFind={handleFind}
+          onReplace={handleReplace}
+          onReplaceAll={handleReplaceAll}
+          onNext={() => { }}
+          onPrev={() => { }}
+          matchIndex={searchMatches.index}
+          totalMatches={searchMatches.total}
         />
-      )}
-
-      {showDrawingModal && (
-        <DrawingCanvas
-          initialData={note.drawingData}
-          onSave={handleSaveDrawing}
-          onClose={() => setShowDrawingModal(false)}
-        />
-      )}
-
-      {/* Mock Share Modal */}
-      {showShareModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-5 text-slate-800 dark:text-slate-200">
-            <h3 className="font-semibold text-sm mb-1 text-slate-900 dark:text-white">Share "{title}"</h3>
-            <p className="text-xs text-slate-500 mb-4">Anyone with this link can view this document.</p>
-
-            <div className="flex gap-2 mb-4">
-              <input
-                type="text"
-                readOnly
-                value={`https://auranotes.app/d/${note.id}`}
-                className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs select-all"
-              />
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(`https://auranotes.app/d/${note.id}`)
-                  alert('Share link copied to clipboard!')
-                }}
-                className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-semibold"
-              >
-                Copy
-              </button>
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                onClick={() => setShowShareModal(false)}
-                className="px-4 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-xs font-medium"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
       )}
     </div>
+
+      {/* STATUS BAR AT BOTTOM */ }
+  {
+    !isDistractionFree && editor && (
+      <div className="bg-[#061817]/95 backdrop-blur-xl border-t border-teal-500/20 px-4 py-1.5 flex items-center justify-between text-[11px] text-[#94B5B0] shrink-0 select-none">
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => setShowWordCount(true)}
+            className="hover:text-[#19E6C8] transition-colors"
+          >
+            Words: <strong className="text-[#F4FFFD]">{editor.getText().trim() ? editor.getText().trim().split(/\s+/).length : 0}</strong>
+          </button>
+          <span>
+            Characters: <strong className="text-[#F4FFFD]">{editor.getText().length}</strong>
+          </span>
+          <span className="hidden sm:inline">
+            Page: <strong className="text-[#F4FFFD]">1 of 1</strong> ({pageSetup.paperSize})
+          </span>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIsPageView(!isPageView)}
+            className="hover:text-[#19E6C8] transition-colors"
+          >
+            {isPageView ? 'Page View' : 'Continuous View'}
+          </button>
+          <span>Zoom: {zoom}%</span>
+        </div>
+      </div>
+    )
+  }
+
+  {/* MODALS */ }
+  {
+    showPageSetup && (
+      <PageSetupModal
+        initialSetup={pageSetup}
+        onSave={(newSetup) => {
+          setPageSetup(newSetup)
+          debouncedSave()
+        }}
+        onClose={() => setShowPageSetup(false)}
+      />
+    )
+  }
+
+  {
+    showWordCount && editor && (
+      <WordCountModal
+        content={editor.getHTML()}
+        selectedText={selectedText}
+        onClose={() => setShowWordCount(false)}
+      />
+    )
+  }
+
+  {
+    showVersionHistory && editor && (
+      <VersionHistoryModal
+        versions={versions}
+        currentTitle={title}
+        currentContent={editor.getHTML()}
+        onRestore={handleRestoreVersion}
+        onSaveNamedVersion={handleSaveNamedVersion}
+        onClose={() => setShowVersionHistory(false)}
+      />
+    )
+  }
+
+  {
+    showDrawingModal && (
+      <DrawingCanvas
+        initialData={note.drawingData}
+        onSave={handleSaveDrawing}
+        onClose={() => setShowDrawingModal(false)}
+      />
+    )
+  }
+
+  {/* Mock Share Modal */ }
+  {
+    showShareModal && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-5 text-slate-800 dark:text-slate-200">
+          <h3 className="font-semibold text-sm mb-1 text-slate-900 dark:text-white">Share "{title}"</h3>
+          <p className="text-xs text-slate-500 mb-4">Anyone with this link can view this document.</p>
+
+          <div className="flex gap-2 mb-4">
+            <input
+              type="text"
+              readOnly
+              value={`https://auranotes.app/d/${note.id}`}
+              className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs select-all"
+            />
+            <button
+              onClick={() => {
+                navigator.clipboard.writeText(`https://auranotes.app/d/${note.id}`)
+                alert('Share link copied to clipboard!')
+              }}
+              className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-semibold"
+            >
+              Copy
+            </button>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              onClick={() => setShowShareModal(false)}
+              className="px-4 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-xs font-medium"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+    </div >
   )
 }

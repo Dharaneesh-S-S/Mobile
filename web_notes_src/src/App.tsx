@@ -58,7 +58,7 @@ export const App: React.FC = () => {
   // Settings State
   const settings: UserSettings = settingsLive || {
     id: 'user-settings',
-    theme: 'system',
+    theme: 'dark',
     viewMode: 'grid',
     defaultNoteSize: 'quick',
     defaultFont: 'Outfit, sans-serif',
@@ -78,20 +78,13 @@ export const App: React.FC = () => {
     initDatabase().catch(console.error)
   }, [])
 
-  // Theme effect
+  // Theme effect (app shell is dark teal #030707, so keep dark active unless explicitly light)
   useEffect(() => {
     const root = document.documentElement
-    if (settings.theme === 'dark') {
-      root.classList.add('dark')
-    } else if (settings.theme === 'light') {
+    if (settings.theme === 'light') {
       root.classList.remove('dark')
     } else {
-      // System
-      if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        root.classList.add('dark')
-      } else {
-        root.classList.remove('dark')
-      }
+      root.classList.add('dark')
     }
   }, [settings.theme])
 

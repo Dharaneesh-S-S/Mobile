@@ -4,7 +4,6 @@ import {
   ChevronDown,
   Calendar,
   Clock,
-  Camera,
   X,
   Plus,
   Bookmark,
@@ -12,6 +11,7 @@ import {
   AlertCircle,
   HelpCircle,
   PiggyBank,
+  RotateCcw,
 } from 'lucide-react';
 import { useMoney } from '../../context/MoneyContext';
 import { Category, Wallet, TransactionType, Template, Budget } from '../../types/money';
@@ -78,8 +78,11 @@ export const AddRecordModal: React.FC = () => {
   const [feeInput, setFeeInput] = useState<string>(
     initialRecord?.feePaise ? (initialRecord.feePaise / 100).toString() : '0'
   );
-  const [memo, setMemo] = useState<string>(initialRecord?.memo || '');
-  const [imageBlobs, setImageBlobs] = useState<string[]>(initialRecord?.imageBlobs || []);
+  const [isReturn, setIsReturn] = useState<boolean>(!!initialRecord?.isReturn);
+  const [selectedReturnId, setSelectedReturnId] = useState<string | null>(
+    initialRecord?.settledReturnRecordId || null
+  );
+  const [returnPickerOpen, setReturnPickerOpen] = useState<boolean>(false);
   const [tags, setTags] = useState<string[]>(initialRecord?.tags || []);
 
   // Modals for sub-selection
@@ -87,7 +90,17 @@ export const AddRecordModal: React.FC = () => {
   const [walletModalMode, setWalletModalMode] = useState<'from' | 'to' | null>(null);
   const [templateModalOpen, setTemplateModalOpen] = useState<boolean>(false);
   const [showDatePicker, setShowDatePicker] = useState<boolean>(false);
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
+
+  const pendingReturns = useMemo(() => {
+    return records
+      .filter((r) => r.type === 'expense' && r.isReturn && !r.isReturned)
+      .sort((a, b) => b.dateTime.localeCompare(a.dateTime));
+  }, [records]);
+
+  const selectedReturnRecord = useMemo(
+    () => records.find((r) => r.id === selectedReturnId) || null,
+    [records, selectedReturnId]
+  );
 
   // Autocomplete suggestions
   const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
@@ -126,16 +139,6 @@ export const AddRecordModal: React.FC = () => {
     }
   }, [activeType, categories, categoryId]);
 
-  // Auto-suggest matching budgets for new transactions when category changes
-  useEffect(() => {
-    if (!isEditing && (!initialRecord?.budgetIds || initialRecord.budgetIds.length === 0)) {
-      const matches = budgets
-        .filter((b) => b.categoryIds.length === 0 || b.categoryIds.includes(categoryId))
-        .map((b) => b.id);
-      setSelectedBudgetIds(matches);
-    }
-  }, [categoryId, isEditing, budgets]);
-
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const selectedWallet = wallets.find((w) => w.id === walletId);
   const selectedToWallet = wallets.find((w) => w.id === toWalletId);
@@ -161,45 +164,42 @@ export const AddRecordModal: React.FC = () => {
       walletId,
       toWalletId: activeType === 'transfer' ? toWalletId : undefined,
       feePaise: activeType === 'transfer' ? feePaise : undefined,
-      memo: memo.trim() || undefined,
-      imageBlobs: imageBlobs.length > 0 ? imageBlobs : undefined,
       tags: tags.length > 0 ? tags : undefined,
       budgetIds: selectedBudgetIds.length > 0 ? selectedBudgetIds : undefined,
+      isReturn: activeType === 'expense' ? isReturn : undefined,
+      isReturned: activeType === 'expense' ? (isReturn ? (initialRecord?.isReturned || false) : false) : undefined,
+      settledReturnRecordId: activeType === 'income' && selectedReturnId ? selectedReturnId : undefined,
     };
 
     if (isEditing && initialRecord) {
       await updateRecord(initialRecord.id, recordPayload);
+      if (activeType === 'income' && selectedReturnId) {
+        await updateRecord(selectedReturnId, {
+          isReturned: true,
+          returnedAt: new Date().toISOString(),
+        });
+      }
       closeAddRecord();
     } else {
       await addRecord(recordPayload);
+      if (activeType === 'income' && selectedReturnId) {
+        await updateRecord(selectedReturnId, {
+          isReturned: true,
+          returnedAt: new Date().toISOString(),
+        });
+      }
       if (andAddAnother) {
         setAmountInput('0');
         setDescription('');
-        setMemo('');
-        setImageBlobs([]);
         setSelectedBudgetIds([]);
+        setIsReturn(false);
+        setSelectedReturnId(null);
+        setReturnPickerOpen(false);
         setShowCalculator(true);
         showToast({ type: 'info', text: 'Saved! Ready for next record' });
       } else {
         closeAddRecord();
       }
-    }
-  };
-
-  // Image Upload Handler
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setImageBlobs((prev) => [...prev, reader.result as string]);
-        }
-      };
-      reader.readAsDataURL(file);
     }
   };
 
@@ -211,7 +211,6 @@ export const AddRecordModal: React.FC = () => {
     setCategoryId(tmpl.categoryId);
     setWalletId(tmpl.walletId);
     if (tmpl.toWalletId) setToWalletId(tmpl.toWalletId);
-    if (tmpl.memo) setMemo(tmpl.memo);
     setShowCalculator(false);
   };
 
@@ -678,54 +677,138 @@ export const AddRecordModal: React.FC = () => {
           </div>
         )}
 
-        {/* Memo & Attach Photo */}
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="text-[11px] font-mono text-[#94B5B0] uppercase font-bold tracking-wider">
-              Memo & Receipt
-            </label>
-            <label className="cursor-pointer text-[#19E6C8] hover:text-[#2DD4BF] flex items-center gap-1 text-xs font-semibold transition-colors">
-              <Camera className="w-4 h-4" />
-              <span>Attach Photo</span>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleImageUpload}
-                className="hidden"
-              />
-            </label>
-          </div>
-          <textarea
-            value={memo}
-            onChange={(e) => setMemo(e.target.value)}
-            rows={2}
-            placeholder="Add a note or receipt memo..."
-            className="w-full px-3.5 py-2 rounded-xl bg-[#030707] border border-teal-500/25 text-xs text-white placeholder-[#5B7B76] focus:outline-none focus:border-[#19E6C8] font-sans"
-          />
-
-          {/* Image Thumbnails */}
-          {imageBlobs.length > 0 && (
-            <div className="flex items-center gap-2 mt-2 overflow-x-auto pb-1">
-              {imageBlobs.map((blob, idx) => (
-                <div key={idx} className="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-teal-500/25 group">
-                  <img
-                    src={blob}
-                    alt="Receipt"
-                    onClick={() => setPreviewImage(blob)}
-                    className="w-full h-full object-cover cursor-pointer"
-                  />
-                  <button
-                    onClick={() => setImageBlobs((prev) => prev.filter((_, i) => i !== idx))}
-                    className="absolute top-1 right-1 p-0.5 rounded-full bg-black/70 text-white hover:text-[#FF6B6B]"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              ))}
+        {/* Return Section (Expense: mark as returnable; Income: strike out a pending return) */}
+        {activeType === 'expense' && (
+          <div className="p-3.5 rounded-2xl glass-card bg-[#061817] border border-teal-500/20 flex items-center justify-between transition-all">
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border transition-all ${
+                  isReturn
+                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.3)]'
+                    : 'bg-teal-500/10 border-teal-500/25 text-[#94B5B0]'
+                }`}
+              >
+                <RotateCcw className="w-4 h-4" />
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="text-xs font-bold text-white">Return</span>
+                <span className="text-[11px] text-[#94B5B0] truncate">
+                  {isReturn ? 'Added to Return filter (amount you will get back)' : 'Mark if you will get this amount back'}
+                </span>
+              </div>
             </div>
-          )}
-        </div>
+            <button
+              type="button"
+              onClick={() => setIsReturn((prev) => !prev)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
+                isReturn
+                  ? 'bg-amber-400 text-black shadow-[0_0_12px_rgba(245,158,11,0.4)]'
+                  : 'bg-[#030707] text-[#94B5B0] border border-teal-500/25 hover:text-white'
+              }`}
+            >
+              {isReturn ? 'Return ON' : 'Return'}
+            </button>
+          </div>
+        )}
+
+        {activeType === 'income' && (
+          <div className="space-y-2">
+            <div className="p-3.5 rounded-2xl glass-card bg-[#061817] border border-teal-500/20 flex items-center justify-between transition-all">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border transition-all ${
+                    selectedReturnId
+                      ? 'bg-[#19E6C8]/20 border-[#19E6C8]/50 text-[#19E6C8] shadow-[0_0_10px_rgba(25,230,200,0.3)]'
+                      : 'bg-teal-500/10 border-teal-500/25 text-[#94B5B0]'
+                  }`}
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="text-xs font-bold text-white">Return</span>
+                  <span className="text-[11px] text-[#94B5B0] truncate">
+                    {selectedReturnRecord
+                      ? `Settling: ${selectedReturnRecord.description} (${formatInr(selectedReturnRecord.amountPaise, opts)})`
+                      : pendingReturns.length > 0
+                      ? `${pendingReturns.length} pending return${pendingReturns.length > 1 ? 's' : ''} to strike out`
+                      : 'No pending returns'}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {selectedReturnId && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedReturnId(null)}
+                    className="p-1.5 rounded-lg bg-[#030707] text-[#94B5B0] hover:text-white border border-teal-500/20 cursor-pointer"
+                    title="Clear selected return"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setReturnPickerOpen((prev) => !prev)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    selectedReturnId || returnPickerOpen
+                      ? 'bg-[#19E6C8] text-black shadow-[0_0_12px_rgba(25,230,200,0.4)]'
+                      : 'bg-[#030707] text-[#94B5B0] border border-teal-500/25 hover:text-white'
+                  }`}
+                >
+                  {selectedReturnId ? 'Selected' : 'Return'}
+                </button>
+              </div>
+            </div>
+
+            {returnPickerOpen && (
+              <div className="p-2.5 rounded-2xl bg-[#030707] border border-teal-500/25 space-y-1.5 max-h-48 overflow-y-auto">
+                {pendingReturns.length === 0 ? (
+                  <p className="text-xs text-[#5B7B76] text-center py-2">
+                    No pending return expenses to settle.
+                  </p>
+                ) : (
+                  pendingReturns.map((ret) => {
+                    const isChosen = selectedReturnId === ret.id;
+                    return (
+                      <button
+                        key={ret.id}
+                        type="button"
+                        onClick={() => {
+                          if (isChosen) {
+                            setSelectedReturnId(null);
+                          } else {
+                            setSelectedReturnId(ret.id);
+                            setAmountInput((ret.amountPaise / 100).toString());
+                            if (!description.trim()) {
+                              setDescription(`Return: ${ret.description}`);
+                            }
+                            setShowCalculator(false);
+                          }
+                          setReturnPickerOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all cursor-pointer ${
+                          isChosen
+                            ? 'bg-[#19E6C8]/20 border border-[#19E6C8]/50 text-white'
+                            : 'bg-[#061817] border border-teal-500/15 hover:border-teal-500/40 text-[#F4FFFD]'
+                        }`}
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="text-xs font-semibold truncate">{ret.description}</div>
+                          <div className="text-[10px] text-[#94B5B0] font-mono">
+                            {new Date(ret.dateTime).toLocaleDateString('en-IN')}
+                          </div>
+                        </div>
+                        <span className="text-xs font-bold font-mono text-amber-300 shrink-0">
+                          {formatInr(ret.amountPaise, opts)}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Floating Templates Action Button */}
@@ -832,22 +915,6 @@ export const AddRecordModal: React.FC = () => {
         </div>
       )}
 
-      {/* Image Preview Modal */}
-      {previewImage && (
-        <div className="fixed inset-0 z-60 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-4">
-          <button
-            onClick={() => setPreviewImage(null)}
-            className="absolute top-4 right-4 p-2.5 text-[#94B5B0] hover:text-white bg-[#061817] border border-teal-500/30 rounded-full cursor-pointer transition-colors shadow-lg"
-          >
-            <X className="w-6 h-6" />
-          </button>
-          <img
-            src={previewImage}
-            alt="Receipt Full Preview"
-            className="max-w-full max-h-[85vh] rounded-2xl object-contain shadow-2xl border border-teal-500/20"
-          />
-        </div>
-      )}
     </div>
   );
 };
