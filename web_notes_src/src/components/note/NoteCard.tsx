@@ -63,8 +63,8 @@ export const NoteCard: React.FC<NoteCardProps> = ({
   const [showMoreMenu, setShowMoreMenu] = useState(false)
   const [showColorPicker, setShowColorPicker] = useState(false)
 
-  // Determine if dark mode is active from html class
-  const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  // Unified dark green/teal theme matching the rest of the app
+  const isDark = true
 
   const themeStyles = getCardThemeStyles(note.color, isDark)
   const patternObj = note.pattern && note.pattern !== 'none' ? getNotePattern(note.pattern) : null
@@ -166,16 +166,16 @@ export const NoteCard: React.FC<NoteCardProps> = ({
       <div className="p-4 sm:p-5 space-y-2.5 relative z-10">
         {/* Document Header Badge & Stats */}
         {isDocument && (
-          <div className="flex items-center justify-between pb-1 border-b border-slate-200/60 dark:border-slate-800/60">
+          <div className="flex items-center justify-between pb-1.5 border-b border-teal-500/20">
             <div className="flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-500/10 border border-teal-400/30 text-[#19E6C8] text-[10px] font-bold tracking-wide uppercase">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-500/15 border border-teal-400/35 text-[#19E6C8] text-[10px] font-bold tracking-wide uppercase">
                 <FileText className="w-3 h-3 text-[#19E6C8]" />
                 Document Studio
               </span>
             </div>
-            <div className="flex items-center gap-2 text-[10px] text-slate-400 font-medium">
+            <div className="flex items-center gap-2 text-[10px] text-[#94B5B0] font-medium">
               <span className="flex items-center gap-1">
-                <BookOpen className="w-3 h-3 text-slate-400" />
+                <BookOpen className="w-3 h-3 text-[#94B5B0]" />
                 {wordCount} words
               </span>
               <span>•</span>
@@ -186,14 +186,14 @@ export const NoteCard: React.FC<NoteCardProps> = ({
 
         {/* Note Title */}
         {note.title && (
-          <h3 className="font-bold text-slate-900 dark:text-white text-base leading-snug tracking-tight">
+          <h3 className="font-bold text-[#F4FFFD] text-base leading-snug tracking-tight">
             {note.title}
           </h3>
         )}
 
         {/* Note Body or Checklist */}
         {note.isChecklist ? (
-          <div className="space-y-1.5 text-xs text-slate-700 dark:text-slate-200">
+          <div className="space-y-1.5 text-xs text-[#E2F5F2]">
             {activeItems.slice(0, 5).map((item) => (
               <div
                 key={item.id}
@@ -218,7 +218,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
             )}
           </div>
         ) : (
-          <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 line-clamp-5 leading-relaxed break-words whitespace-pre-wrap font-normal">
+          <p className="text-xs sm:text-[13px] text-[#94B5B0] line-clamp-5 leading-relaxed break-words whitespace-pre-wrap font-normal">
             {note.plainText || 'Empty note'}
           </p>
         )}
@@ -230,14 +230,14 @@ export const NoteCard: React.FC<NoteCardProps> = ({
               e.stopPropagation()
               window.open(linkPreview.url, '_blank', 'noopener,noreferrer')
             }}
-            className="mt-2 p-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 hover:bg-slate-200/90 dark:hover:bg-slate-700/90 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs transition-colors group/link"
+            className="mt-2 p-2 rounded-xl bg-[#030A09] hover:bg-teal-950/50 border border-teal-500/25 flex items-center justify-between text-xs transition-colors group/link"
           >
             <div className="flex items-center gap-2 min-w-0 flex-1 mr-2">
               <Globe className="w-3.5 h-3.5 text-[#19E6C8] shrink-0" />
               <div className="truncate text-[11px]">
-                <span className="font-semibold text-slate-800 dark:text-slate-200">{linkPreview.domain}</span>
+                <span className="font-semibold text-[#F4FFFD]">{linkPreview.domain}</span>
                 {linkPreview.title && linkPreview.title !== linkPreview.domain && (
-                  <span className="text-slate-500 dark:text-slate-400 ml-1.5 truncate">• {linkPreview.title}</span>
+                  <span className="text-[#94B5B0] ml-1.5 truncate">• {linkPreview.title}</span>
                 )}
               </div>
             </div>
@@ -273,7 +273,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
           {note.labels && note.labels.map((lbl) => (
             <span
               key={lbl}
-              className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-semibold border border-slate-200 dark:border-slate-700"
+              className="px-2.5 py-0.5 rounded-full bg-teal-500/15 text-[#19E6C8] text-[10px] font-semibold border border-teal-500/30"
             >
               #{lbl}
             </span>
@@ -285,7 +285,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
               {note.collaborators.map((c) => (
                 <div
                   key={c.email}
-                  className="w-5 h-5 rounded-full text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900 shadow-xs"
+                  className="w-5 h-5 rounded-full text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-[#051211] shadow-xs"
                   style={{ backgroundColor: c.avatarColor }}
                   title={`${c.name} (${c.role})`}
                 >
@@ -300,9 +300,9 @@ export const NoteCard: React.FC<NoteCardProps> = ({
       {/* Hover bottom action toolbar */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="px-3 py-2 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 dark:bg-slate-900/90 backdrop-blur-xs relative z-20"
+        className="px-3 py-2 flex items-center justify-between border-t border-teal-500/15 opacity-0 group-hover:opacity-100 transition-opacity bg-[#061817]/95 backdrop-blur-xs relative z-20"
       >
-        <div className="flex items-center gap-0.5 text-slate-500 dark:text-slate-400">
+        <div className="flex items-center gap-0.5 text-[#94B5B0]">
           {/* Remind me */}
           <button
             type="button"
@@ -337,7 +337,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
               <Palette className="w-3.5 h-3.5" />
             </button>
             {showColorPicker && (
-              <div className="absolute left-0 bottom-full mb-1.5 p-2.5 bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 z-50 w-52 animate-in zoom-in-95">
+              <div className="absolute left-0 bottom-full mb-1.5 p-2.5 bg-[#061817] rounded-xl shadow-2xl border border-teal-500/30 z-50 w-52 animate-in zoom-in-95">
                 <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Color</div>
                 <div className="grid grid-cols-6 gap-1.5 mb-2.5">
                   {NOTE_COLORS.map(c => (
@@ -408,7 +408,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
               <MoreVertical className="w-3.5 h-3.5" />
             </button>
             {showMoreMenu && (
-              <div className="absolute left-0 bottom-full mb-1.5 w-48 bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 py-1.5 z-50 text-xs animate-in zoom-in-95">
+              <div className="absolute left-0 bottom-full mb-1.5 w-48 bg-[#061817] text-[#F4FFFD] rounded-xl shadow-2xl border border-teal-500/30 py-1.5 z-50 text-xs animate-in zoom-in-95">
                 <button
                   type="button"
                   onClick={() => {

@@ -632,27 +632,24 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 
           {/* Actual Page Sheet Canvas */}
           <div
-            className={`transition-all duration-200 select-text ${onClick = {() => editor?.chain().focus().run()}
-          className={`transition-all duration-200 select-text cursor-text ${isPageView
-            ? 'rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] border border-teal-500/20'
-            : 'w-full max-w-4xl rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] border border-teal-500/20'
+            onClick={() => editor?.chain().focus().run()}
+            className={`transition-all duration-200 select-text cursor-text ${
+              isPageView
+                ? 'rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] border border-teal-500/20'
+                : 'w-full max-w-4xl rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] border border-teal-500/20'
             }`}
-          style={{
-            width: isPageView ? pageDims.width : '100%',
-            minHeight: isPageView ? pageDims.minHeight : '85vh',
-            backgroundColor: isDarkPage
-              ? '#061817'
-              : pageSetup.pageColor && pageSetup.pageColor.toLowerCase() !== '#ffffff'
+            style={{
+              width: isPageView ? pageDims.width : '100%',
+              minHeight: isPageView ? pageDims.minHeight : '85vh',
+              backgroundColor: isDarkPage
+                ? '#061817'
+                : pageSetup.pageColor && pageSetup.pageColor.toLowerCase() !== '#ffffff'
                 ? pageSetup.pageColor
                 : '#061817',
-            color: isDarkPage ? '#F4FFFD' : '#F4FFFD',
-            padding: isPageView
-              ? `${pageSetup.margins.top * 48}px ${pageSetup.margins.right * 48}px ${pageSetup.margins.bottom * 48}px ${pageSetup.margins.left * 48}px`
-              : '36px 48px',
-                ? '28px clamp(20px, 5vw, 48px)'
-            : '28px clamp(20px, 5vw, 48px)',
-            transform: isPageView ? `scale(${zoom / 100})` : 'none',
-          transformOrigin: 'top center',
+              color: '#F4FFFD',
+              padding: '28px clamp(20px, 5vw, 48px)',
+              transform: isPageView ? `scale(${zoom / 100})` : 'none',
+              transformOrigin: 'top center',
             }}
           >
           {/* Page Header (if configured) */}

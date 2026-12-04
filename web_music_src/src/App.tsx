@@ -304,9 +304,20 @@ export function App() {
 
   const handleSelectFolder = () => {
     setImportStatus('')
+    const isMobile =
+      typeof navigator !== 'undefined' &&
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+
+    // Android Chrome / Android WebView do NOT support webkitdirectory or showDirectoryPicker.
+    // Trigger the standard multi-file audio picker directly so the user can pick songs from any folder.
+    if (isMobile) {
+      filesInputRef.current?.click()
+      return
+    }
+
     const isInIframe = typeof window !== 'undefined' && window.self !== window.top
     if (!isInIframe && 'showDirectoryPicker' in window) {
-      // Only use showDirectoryPicker in top-level window; inside an iframe it throws SecurityError
+      // Only use showDirectoryPicker in top-level desktop window; inside an iframe it throws SecurityError
       // and consumes the user activation gesture before fallback click() can run.
       ;(async () => {
         try {
@@ -334,7 +345,7 @@ export function App() {
       return
     }
 
-    // Synchronous click preserves browser user gesture inside iframe / WebView
+    // Synchronous click preserves browser user gesture inside desktop iframe
     folderInputRef.current?.click()
   }
 
@@ -435,7 +446,7 @@ export function App() {
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[#030707] text-[#F4FFFD] select-none overflow-hidden font-sans">
-      {/* Hidden webkitdirectory input */}
+      {/* Visually hidden inputs (sr-only instead of display:none so Android WebView allows file chooser) */}
       <input
         ref={folderInputRef}
         type="file"
@@ -444,16 +455,15 @@ export function App() {
         directory=""
         multiple
         onChange={handleFolderInputChange}
-        className="hidden"
+        className="sr-only"
       />
-      {/* Hidden multi-file audio fallback input */}
       <input
         ref={filesInputRef}
         type="file"
         multiple
         accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus"
         onChange={handleFolderInputChange}
-        className="hidden"
+        className="sr-only"
       />
 
       {!hasFolder ? (

@@ -154,25 +154,24 @@ export function getNoteColor(colorId?: string): NoteColorOption {
   return NOTE_COLORS[0]
 }
 
-export function getCardThemeStyles(colorId?: string, isDark: boolean = true) {
+export function getCardThemeStyles(colorId?: string, _isDark: boolean = true) {
   const opt = getNoteColor(colorId)
   const isDefault = !colorId || colorId === 'default'
 
   if (isDefault) {
     return {
-      className: isDark
-        ? 'bg-slate-900/90 border-slate-800/90 text-slate-100 shadow-md hover:border-indigo-500/40'
-        : 'bg-white border-slate-200 text-slate-900 shadow-sm hover:border-indigo-400',
+      className:
+        'bg-[#051211]/95 border-teal-500/25 text-[#F4FFFD] shadow-[0_12px_32px_rgba(0,0,0,0.45)] hover:border-[#19E6C8]/50',
       style: {},
       accentColor: opt.accentColor,
     }
   }
 
   return {
-    className: isDark ? 'text-slate-100 shadow-md' : 'text-slate-900 shadow-sm',
+    className: 'text-[#F4FFFD] shadow-[0_12px_32px_rgba(0,0,0,0.45)]',
     style: {
-      backgroundColor: isDark ? opt.darkBg : opt.lightBg,
-      borderColor: isDark ? opt.darkBorder : opt.lightBorder,
+      backgroundColor: opt.darkBg,
+      borderColor: opt.darkBorder,
     },
     accentColor: opt.accentColor,
   }
